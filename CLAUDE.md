@@ -9,3 +9,15 @@ C#Prolog: a Prolog interpreter written in C#, originally by John Pool (2007-2015
 ## Planned rewrite
 
 The engine and its C# API are being rewritten from scratch, without a deadline. The work goes on the `vnext7` branch, where the old implementation has been removed. The old code is still on `vnext/master` and in the git history, but it is not a model for the rewrite. [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md) records the decisions and the open questions for it. Read it before discussing the new design, and update it whenever a design decision is made in the conversation.
+
+## Build and test
+
+- `dotnet build` and `dotnet test` at the repository root build and test `CSProlog.slnx`. The target is `net11.0`.
+- `global.json` makes `dotnet test` run on Microsoft.Testing.Platform, so VSTest options such as `--logger` do not work. To run some of the tests, use `--filter` with a filter expression, such as `dotnet test --filter "FullyQualifiedName~CSProlog.Test.EngineTest"` or `dotnet test --filter "Name~Cut"`.
+- The build enforces the code style in `.editorconfig`. `this.` qualification and `var` everywhere are warnings when missing.
+
+## Layout
+
+- `src/CSProlog.Core` is the core engine package (`CSProlog.Core`, namespace `CSProlog`). Internal APIs, such as defining builtin predicates and per-engine state, are visible to `tests/CSProlog.Core.Test` through `InternalsVisibleTo`.
+- `tests/CSProlog.Core.Test` holds NUnit tests with ChainingAssertion (`.Is(...)`). `TestTerms` has short helpers to build terms in tests.
+- `PrologEngine.Solve` runs a `Machine`, which keeps goals (`Goal`) and choice points (`ChoicePoint`) in its own data instead of the C# call stack. Bindings and the trail live in `Bindings`, not in `Var`, because terms are immutable.

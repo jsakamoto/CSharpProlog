@@ -1,0 +1,95 @@
+namespace CSProlog;
+
+/// <summary>
+/// The variable bindings of one running query, with a trail to undo them on backtracking.
+/// </summary>
+internal sealed class Bindings
+{
+    private readonly Dictionary<Var, Term> values = [with(ReferenceEqualityComparer.Instance)];
+    private readonly List<Var> trail = [];
+    private readonly Stack<(Term Left, Term Right)> pending = [];
+
+    public int Mark => this.trail.Count;
+
+    public Term Resolve(Term term)
+    {
+        while (term is Var variable && this.values.TryGetValue(variable, out var value))
+        {
+            term = value;
+        }
+        return term;
+    }
+
+    public Term ResolveDeep(Term term) => TermWalker.Map(term, this.Resolve, static variable => variable);
+
+    public void UndoTo(int mark)
+    {
+        for (var i = this.trail.Count - 1; i >= mark; i--)
+        {
+            this.values.Remove(this.trail[i]);
+        }
+        this.trail.RemoveRange(mark, this.trail.Count - mark);
+    }
+
+    // Leaves no bindings behind when it fails.
+    public bool Unify(Term left, Term right)
+    {
+        var mark = this.Mark;
+        this.pending.Clear();
+        this.pending.Push((left, right));
+        while (this.pending.TryPop(out var pair))
+        {
+            var a = this.Resolve(pair.Left);
+            var b = this.Resolve(pair.Right);
+            if (ReferenceEquals(a, b))
+            {
+                continue;
+            }
+            if (a is Var variableA)
+            {
+                this.Bind(variableA, b);
+                continue;
+            }
+            if (b is Var variableB)
+            {
+                this.Bind(variableB, a);
+                continue;
+            }
+            var matched = (a, b) switch
+            {
+                (Atom atomA, Atom atomB) => atomA.Name == atomB.Name,
+                (Integer integerA, Integer integerB) => integerA.Value == integerB.Value,
+                (Compound compoundA, Compound compoundB) => this.PushArguments(compoundA, compoundB),
+                _ => false,
+            };
+            if (!matched)
+            {
+                this.pending.Clear();
+                this.UndoTo(mark);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void Bind(Var variable, Term value)
+    {
+        this.values[variable] = value;
+        this.trail.Add(variable);
+    }
+
+    private bool PushArguments(Compound a, Compound b)
+    {
+        var argumentsA = a.ArgumentSpan;
+        var argumentsB = b.ArgumentSpan;
+        if (a.Name != b.Name || argumentsA.Length != argumentsB.Length)
+        {
+            return false;
+        }
+        for (var i = argumentsA.Length - 1; i >= 0; i--)
+        {
+            this.pending.Push((argumentsA[i], argumentsB[i]));
+        }
+        return true;
+    }
+}

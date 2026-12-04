@@ -1,0 +1,149 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace CSProlog;
+
+/// <summary>
+/// A Prolog engine that holds a database of clauses and answers queries.
+/// </summary>
+public sealed class PrologEngine
+{
+    private readonly Dictionary<PredicateIndicator, PredicateEntry> predicates = [];
+    private readonly Dictionary<Type, object> states = [];
+
+    /// <summary>
+    /// Initializes a new engine with the core builtin predicates.
+    /// </summary>
+    public PrologEngine() => CoreBuiltins.Register(this);
+
+    /// <summary>
+    /// Adds a fact, or a rule in the form <c>:-(Head, Body)</c>, to the end of the database.
+    /// </summary>
+    /// <param name="clause">The clause to add.</param>
+    public void AddClause(Term clause)
+    {
+        ArgumentNullException.ThrowIfNull(clause);
+        var (head, body) = clause is Compound { Name: ":-", ArgumentSpan.Length: 2 } rule
+            ? (rule.ArgumentSpan[0], rule.ArgumentSpan[1])
+            : (clause, new Atom("true"));
+
+        switch (head)
+        {
+            case Var:
+                throw PrologErrors.InstantiationError();
+            case not (Atom or Compound):
+                throw PrologErrors.TypeError("callable", head);
+        }
+        if (!IsCallableBody(body))
+        {
+            throw PrologErrors.TypeError("callable", body);
+        }
+
+        var indicator = PredicateIndicator.Of(head);
+        if (!this.predicates.TryGetValue(indicator, out var entry))
+        {
+            entry = new UserPredicate();
+            this.predicates.Add(indicator, entry);
+        }
+        if (entry is not UserPredicate predicate)
+        {
+            throw PrologErrors.PermissionError("modify", "static_procedure", indicator.ToTerm());
+        }
+        predicate.Clauses.Add(new Clause(head, body));
+    }
+
+    /// <summary>
+    /// Runs the query and returns its solutions one by one. Moving to the next solution backtracks into the query.
+    /// </summary>
+    /// <param name="query">The goal to solve.</param>
+    /// <param name="cancellationToken">A token to stop the query.</param>
+    public IEnumerable<Solution> Solve(Term query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return this.SolveCore(query, cancellationToken);
+    }
+
+    internal void DefineControlConstruct(string name, int arity) => this.Define(name, arity, new ControlConstruct());
+
+    internal void DefineDeterministicPredicate(string name, int arity, DeterministicPredicate predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        this.Define(name, arity, new DeterministicBuiltin(predicate));
+    }
+
+    internal void DefineNondeterministicPredicate(string name, int arity, NondeterministicPredicate predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        this.Define(name, arity, new NondeterministicBuiltin(predicate));
+    }
+
+    internal bool TryGetPredicate(PredicateIndicator indicator, [NotNullWhen(true)] out PredicateEntry? entry) => this.predicates.TryGetValue(indicator, out entry);
+
+    internal void AddState<T>(T state) where T : class
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!this.states.TryAdd(typeof(T), state))
+        {
+            throw new InvalidOperationException($"A state of type '{typeof(T)}' is already added to this engine.");
+        }
+    }
+
+    internal T GetState<T>() where T : class
+        => this.TryGetState<T>(out var state) ? state : throw new InvalidOperationException($"No state of type '{typeof(T)}' is added to this engine.");
+
+    internal bool TryGetState<T>([NotNullWhen(true)] out T? state) where T : class
+    {
+        if (this.states.TryGetValue(typeof(T), out var value))
+        {
+            state = (T)value;
+            return true;
+        }
+        state = null;
+        return false;
+    }
+
+    private IEnumerable<Solution> SolveCore(Term query, CancellationToken cancellationToken)
+    {
+        var variables = TermWalker.CollectVariables(query);
+        using var machine = new Machine(this, query, cancellationToken);
+        while (machine.NextSolution())
+        {
+            var values = new Dictionary<Var, Term>(variables.Count);
+            foreach (var variable in variables)
+            {
+                values.Add(variable, machine.ResolveDeep(variable));
+            }
+            yield return new Solution(values);
+        }
+    }
+
+    private void Define(string name, int arity, PredicateEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentOutOfRangeException.ThrowIfNegative(arity);
+        if (!this.predicates.TryAdd(new PredicateIndicator(name, arity), entry))
+        {
+            throw new InvalidOperationException($"The predicate {name}/{arity} is already defined.");
+        }
+    }
+
+    private static bool IsCallableBody(Term body)
+    {
+        var pending = new Stack<Term>();
+        pending.Push(body);
+        while (pending.TryPop(out var term))
+        {
+            switch (term)
+            {
+                case Compound { Name: ",", ArgumentSpan.Length: 2 } conjunction:
+                    pending.Push(conjunction.ArgumentSpan[1]);
+                    pending.Push(conjunction.ArgumentSpan[0]);
+                    break;
+                case Var or Atom or Compound:
+                    break;
+                default:
+                    return false;
+            }
+        }
+        return true;
+    }
+}

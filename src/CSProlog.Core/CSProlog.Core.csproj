@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CSProlog</RootNamespace>
+    <PackageId>CSProlog.Core</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CSProlog.Core.Test" />
+  </ItemGroup>
+
+</Project>
