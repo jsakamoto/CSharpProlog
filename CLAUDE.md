@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 C#Prolog: a Prolog interpreter written in C#, originally by John Pool (2007-2015), published on NuGet as `CSProlog` (LGPL v3). The main branch is `vnext/master`. Older documentation, including release notes before v5, lives only in `README (2007-2014).pdf` / `.doc`. The `Docu/` folder holds third-party reference papers, not project docs.
 
+## Planned rewrite
+
+A rewrite of the engine and its C# API is being designed, without a deadline. [DESIGN-DECISIONS.md](DESIGN-DECISIONS.md) records the decisions and the open questions for it. Read it before discussing the new design, and update it whenever a design decision is made in the conversation. The architecture notes below describe the current code, not the rewrite.
+
 ## Build and test
 
 - `CSProlog/CSProlog.csproj` is SDK-style and multi-targets `netstandard1.4` and `net35`. `dotnet build CSProlog/CSProlog.csproj` works with current SDKs (NETSDK1215 warning about old .NET Standard is expected). A Release build also produces the NuGet package (`GeneratePackageOnBuild`).
