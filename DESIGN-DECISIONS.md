@@ -282,3 +282,10 @@ The CLI questions below are put off until the work on the CLI starts. Decide the
 - **Top-level behavior.** Which features of a usual Prolog top level to have at first, such as the `?- ` prompt, queries over several lines, `;` for the next solution, consulting files, and `halt.`.
 - **Startup options.** Which options to have at first, such as files to consult and add-in packages.
 - **Package ID and command name.** The NuGet package ID of the tool (which `dnx` uses) and the command name. These are hard to change after the first release.
+
+## Known limitations
+
+Limits of the current implementation that are known and not fixed yet. Remove an item when it is fixed.
+
+- **Clauses can only be added.** Each predicate keeps its clauses in a list, and a call remembers how many clauses there were when it started. So a running call does not see clauses added later. This works only because clauses are never removed. When `retract` is added, this way of keeping clauses must be rebuilt (see `UserPredicate` and `ClauseChoicePoint`).
+- **Deeply nested terms that are not lists.** Copying or resolving a term, such as reading the value of a solution or renaming a clause, walks the term by C# recursion (`TermWalker.Map`). Lists are handled by a loop, so long lists are safe. But a term nested very deeply in another way, such as `s(s(s(...)))` with tens of thousands of levels, can overflow the C# stack.
