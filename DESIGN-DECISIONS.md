@@ -185,6 +185,100 @@ Async support will surely be needed. The plan is to make the engine ready for it
 - **Later.** An API to define async predicates, and a query method that returns `IAsyncEnumerable<Solution>`. Adding them is not a breaking change. The predicate API is internal at first, and the async query method is a new method.
 - If the engine were built on C# recursive calls, it could not pause while it waits for an async predicate. Adding async later would then mean rebuilding the engine core.
 
+### Prolog text is handled by a separate package (2026-12-04)
+
+The core engine package knows nothing about Prolog syntax. A separate package parses Prolog text and passes the result to the engine. With it, users can load a program from a string (like `ConsultFromString` in the current code) and run a query written as a Prolog text string.
+
+This does not go against "No shorthand syntax for building terms". That decision is about building terms in C# code. This package is for loading Prolog programs and queries written as text.
+
+### The core engine and the parser package (2026-12-04)
+
+```csharp
+// Image of the parser package API (names not final)
+engine.Consult("human(socrates). mortal(X) :- human(X).");
+
+foreach (var solution in engine.Solve("mortal(Who)."))
+{
+    Console.WriteLine(solution["Who"]);
+}
+```
+
+- **Adding clauses from C#.** The core engine has a public API to add facts and rules as terms, such as `engine.AddClause(Term)`. The parser package adds the clauses it parses through this API too.
+- **Reading a text query by variable name.** A query from text has no `Var` objects in the user's C# code, so `solution[X]` cannot be used. The parser package's `Solve(string)` returns its own solution type that reads results by variable name, such as `solution["Who"]`. Inside, it holds the core `Solution` and a table from variable names to `Var` objects. The core `Solution` has no lookup by name, because in a query built in C#, two `new Var("X")` calls make two different variables with the same name, so a name does not point to one variable.
+- **The operator table.** `op/3` changes how later text is parsed and printed, so the operator table belongs to the parser package. It is kept per engine instance, not as global state. The parser package cannot add fields to the engine class, so the core engine provides a place where add-in packages keep their own state per engine.
+- **Printing terms.** `Term.ToString` in the core does not know operators, and prints only the canonical form, such as `+(1, 2)`. Operator-aware output, such as `1 + 2`, comes from the parser package. The parser package registers `write/1`, `writeq/1`, and `read/1` as add-in predicates.
+- **Syntax errors.** When `Consult` or `Solve(string)` gets text with a syntax error, the parser package throws an exception.
+
+### Per-engine state for add-in packages (2026-12-04)
+
+The user left this design to Claude. It is part of the internal add-in API, so it may change.
+
+```csharp
+// In the core engine (internal, visible to our packages through InternalsVisibleTo)
+internal void AddState<T>(T state) where T : class;              // throws if a T is already there
+internal T GetState<T>() where T : class;                        // throws if no T is there
+internal bool TryGetState<T>([NotNullWhen(true)] out T? state) where T : class;
+```
+
+- Each engine instance keeps a table from a type to one object of that type. This is like `IFeatureCollection` in ASP.NET Core.
+- Each add-in package uses its own `internal` class as the type, such as `OperatorTable` in the parser package. Other packages cannot name that type, so they cannot read or change the state.
+- The add-in package's registration method creates the state and calls `AddState`. Its predicates read it with `GetState`. `PredicateContext` gives the same methods, so a predicate such as `op/3` can reach the state of its engine.
+- Calling `AddState` twice for the same type throws. This catches an add-in package that is registered twice to the same engine.
+- Not chosen. A `ConditionalWeakTable<Engine, ...>` in each add-in package. It needs a static table shared by the whole process, which goes against "Avoid global state".
+
+### Syntax errors (2026-12-04)
+
+The user left this design to Claude.
+
+```csharp
+public class PrologException : Exception                 // core package
+{
+    public Term ErrorTerm { get; }                       // such as error(type_error(atom, 123), _)
+}
+
+public class PrologSyntaxException : PrologException     // parser package
+{
+    public int Line { get; }      // 1-based
+    public int Column { get; }    // 1-based
+}
+```
+
+- `PrologSyntaxException` derives from `PrologException`, the exception that C# predicates throw to report a Prolog error (see "Builtin predicates: errors"). Its `ErrorTerm` is the ISO syntax error term, `error(syntax_error(Description), _)`. So a C# caller can catch `PrologSyntaxException` to get the position, or catch `PrologException` for every Prolog error. When `read/1` meets a syntax error inside Prolog code, the engine turns it into a Prolog exception like any other `PrologException`, and Prolog code can catch it with `catch/3`.
+- `PrologException` is public, because a Prolog exception that nobody catches comes out of `Solve` to the C# caller as a `PrologException`. It is not sealed, so that add-in packages can derive from it.
+- The position is the start of the error. `Line` and `Column` are 1-based. `Column` counts UTF-16 code units (the same as a `string` index), and a tab counts as one. An end position, a character offset, and a source name (such as a file name) can be added later without a breaking change.
+- `Consult` stops at the first syntax error. Clauses read before the error stay added. It cannot be all-or-nothing anyway, because directives such as `:- op(...)` run while the text is being read, and they change how the rest of the text is parsed.
+
+### A CLI on top of the packages (2026-12-04)
+
+There is also a CSharpProlog CLI (console application), built on the core engine and the parser package.
+
+- It is an interactive console like the ones that common Prolog systems have.
+- Add-in packages can be added by an option when it starts.
+- It has a command history.
+- It is shipped as a .NET tool, so it can be installed as a .NET tool and also run with the `dnx` command.
+
+### The CLI turns on add-in packages that ship with it (2026-12-04)
+
+The CLI references our add-in packages, such as the JSON package, from the start. A startup option such as `--addin json` makes the CLI call the registration method of that add-in package explicitly. The CLI does not load add-in assemblies at run time.
+
+- The add-in API is internal for now, so only our own packages can be add-ins. Loading other people's add-ins would have nothing to load.
+- Loading at run time needs reflection to find the registration method. That goes against the idea of "no discovery by attributes or reflection".
+- Loading at run time does not work with Native AOT. This way, the CLI can still use Native AOT for a faster start.
+- Loading add-ins at run time can be added later as a new startup option, when the add-in API becomes public. A new CLI option is not a breaking change.
+
+### Queries can be cancelled from the start (2026-12-04)
+
+The core engine supports cancelling a query from its first version. The CLI needs it to stop a long or endless query with Ctrl+C.
+
+- `Solve` takes a `CancellationToken`, for example as an optional parameter `CancellationToken cancellationToken = default`.
+- The engine checks the token in its main loop. When the token is cancelled, the next step of the enumeration throws `OperationCanceledException`.
+- `PredicateContext` also gives the token, so that a C# predicate that runs for a long time can check it.
+
 ## Open questions
 
-None at the moment.
+The CLI questions below are put off until the work on the CLI starts. Decide them at that point.
+
+- **Line editing and command history.** Whether to use a library or write our own, where to save the history file, and how to behave when the input is redirected (not a terminal).
+- **Top-level behavior.** Which features of a usual Prolog top level to have at first, such as the `?- ` prompt, queries over several lines, `;` for the next solution, consulting files, and `halt.`.
+- **Startup options.** Which options to have at first, such as files to consult and add-in packages.
+- **Package ID and command name.** The NuGet package ID of the tool (which `dnx` uses) and the command name. These are hard to change after the first release.
