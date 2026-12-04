@@ -22,6 +22,21 @@ internal sealed class Bindings
 
     public Term ResolveDeep(Term term) => TermWalker.Map(term, this.Resolve, static variable => variable);
 
+    // Like ResolveDeep, but unbound variables become fresh ones, as ISO requires for the ball of throw/1.
+    public Term CopyResolved(Term term)
+    {
+        var fresh = new Dictionary<Var, Var>(ReferenceEqualityComparer.Instance);
+        return TermWalker.Map(term, this.Resolve, variable =>
+        {
+            if (!fresh.TryGetValue(variable, out var renamed))
+            {
+                renamed = Var.CreateFresh(variable);
+                fresh.Add(variable, renamed);
+            }
+            return renamed;
+        });
+    }
+
     public void UndoTo(int mark)
     {
         for (var i = this.trail.Count - 1; i >= mark; i--)

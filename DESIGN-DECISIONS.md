@@ -274,6 +274,14 @@ The core engine supports cancelling a query from its first version. The CLI need
 - The engine checks the token in its main loop. When the token is cancelled, the next step of the enumeration throws `OperationCanceledException`.
 - `PredicateContext` also gives the token, so that a C# predicate that runs for a long time can check it.
 
+### Arithmetic is integer only until floats come (2026-12-04)
+
+There is no floating point term type yet (see "The first set of term types"), so arithmetic works on integers only.
+
+- `/` and `**` are not available yet. In ISO Prolog, they can give a float. For now, `X is 1 / 2` throws `type_error(evaluable, (/)/2)`.
+- They are added when floats come. Code that used to get an error then gets a value, and code that worked keeps working, so this is not a breaking change.
+- `^` with a negative exponent gives an integer only for `1` and `-1`. Other cases throw `type_error(float, Base)`, as ISO says.
+
 ## Open questions
 
 The CLI questions below are put off until the work on the CLI starts. Decide them at that point.
@@ -289,3 +297,4 @@ Limits of the current implementation that are known and not fixed yet. Remove an
 
 - **Clauses can only be added.** Each predicate keeps its clauses in a list, and a call remembers how many clauses there were when it started. So a running call does not see clauses added later. This works only because clauses are never removed. When `retract` is added, this way of keeping clauses must be rebuilt (see `UserPredicate` and `ClauseChoicePoint`).
 - **Deeply nested terms that are not lists.** Copying or resolving a term, such as reading the value of a solution or renaming a clause, walks the term by C# recursion (`TermWalker.Map`). Lists are handled by a loop, so long lists are safe. But a term nested very deeply in another way, such as `s(s(s(...)))` with tens of thousands of levels, can overflow the C# stack.
+- **Deeply nested arithmetic expressions.** `is/2` and the arithmetic comparisons evaluate an expression by C# recursion (`Arithmetic.Evaluate`). An expression nested tens of thousands of levels deep can overflow the C# stack. This is the same kind of problem as the item above.

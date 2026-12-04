@@ -11,6 +11,8 @@ internal sealed class PredicateContext(PrologEngine engine, Bindings bindings, C
 
     public Term Resolve(Term term) => bindings.Resolve(term);
 
+    public Term ResolveDeep(Term term) => bindings.ResolveDeep(term);
+
     public bool Unify(Term left, Term right) => bindings.Unify(left, right);
 
     public T GetState<T>() where T : class => engine.GetState<T>();

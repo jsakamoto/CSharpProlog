@@ -13,5 +13,9 @@ internal static class PrologErrors
 
     public static PrologException PermissionError(string action, string type, Term culprit) => Create(new Compound("permission_error", new Atom(action), new Atom(type), culprit));
 
+    public static PrologException EvaluationError(string error) => Create(new Compound("evaluation_error", new Atom(error)));
+
+    public static PrologException RepresentationError(string flag) => Create(new Compound("representation_error", new Atom(flag)));
+
     private static PrologException Create(Term formal) => new(new Compound("error", formal, new Var("_")));
 }

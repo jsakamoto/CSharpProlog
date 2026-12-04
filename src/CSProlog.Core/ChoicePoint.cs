@@ -37,14 +37,17 @@ internal sealed class IteratorChoicePoint(int mark, Goal? continuation, IEnumera
 }
 
 /// <summary>
-/// A goal to run, linked to the goals that follow it.
+/// One more way to go on, such as the right branch of a disjunction. Backtracking runs its continuation once.
 /// </summary>
-internal sealed class Goal(Term term, int cutBarrier, Goal? next)
+internal sealed class AlternativeChoicePoint(int mark, Goal? continuation) : ChoicePoint(mark, continuation);
+
+/// <summary>
+/// A running <c>catch/3</c>. Backtracking into it just fails.
+/// </summary>
+internal sealed class CatchChoicePoint(int mark, Goal? continuation, Term catcher, Term recovery)
+    : ChoicePoint(mark, continuation)
 {
-    public Term Term { get; } = term;
+    public Term Catcher { get; } = catcher;
 
-    // A cut in this goal removes the choice points above this height.
-    public int CutBarrier { get; } = cutBarrier;
-
-    public Goal? Next { get; } = next;
+    public Term Recovery { get; } = recovery;
 }

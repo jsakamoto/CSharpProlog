@@ -9,14 +9,31 @@ internal static class CoreBuiltins
 {
     public static void Register(PrologEngine engine)
     {
+        // Control constructs are run by the machine. They are listed here so that nobody can redefine them.
         engine.DefineControlConstruct(",", 2);
         engine.DefineControlConstruct("!", 0);
+        engine.DefineControlConstruct(";", 2);
+        engine.DefineControlConstruct("->", 2);
+        engine.DefineControlConstruct("\\+", 1);
+        engine.DefineControlConstruct("catch", 3);
+        for (var arity = 1; arity <= Machine.MaxCallArity; arity++)
+        {
+            engine.DefineControlConstruct("call", arity);
+        }
 
         engine.DefineDeterministicPredicate("true", 0, static (_, _) => true);
         engine.DefineDeterministicPredicate("fail", 0, static (_, _) => false);
         engine.DefineDeterministicPredicate("false", 0, static (_, _) => false);
         engine.DefineDeterministicPredicate("=", 2, static (context, arguments) => context.Unify(arguments[0], arguments[1]));
+        engine.DefineDeterministicPredicate("throw", 1, Throw);
         engine.DefineNondeterministicPredicate("between", 3, Between);
+        Arithmetic.Register(engine);
+    }
+
+    private static bool Throw(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var ball = context.ResolveDeep(arguments[0]);
+        throw ball is Var ? PrologErrors.InstantiationError() : new PrologException(ball);
     }
 
     private static IEnumerable<bool> Between(PredicateContext context, IReadOnlyList<Term> arguments)
