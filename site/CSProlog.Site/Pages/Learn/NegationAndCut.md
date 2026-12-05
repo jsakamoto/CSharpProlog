@@ -134,7 +134,7 @@ max(_, Y, Y).
 ?- max(5, 3, 3).
 ```
 
-Now the head of the first clause accepts any `Z`, and the unification `Z = X` happens after the cut.
+Now the head of the first clause accepts any `Z`, and the unification `Z = X` happens after the cut. So the query gives `false.`, and this is right, because the max of 5 and 3 is 5, not 3. The first clause matches, the cut throws away the second clause, and then `3 = 5` fails.
 
 ## If then else
 
