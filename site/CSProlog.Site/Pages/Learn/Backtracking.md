@@ -133,5 +133,5 @@ This one finds a solution for 8 queens very quickly. The logic is the same. Only
 3. Run `?- queens(8, Qs).` with each of the two versions, and compare how long you wait for the first answer.
 
 ```prolog-run
-?- between(1, 100, X), X mod 3 =:= 0, X mod 5 =:= 0.
+% Your query goes here
 ```

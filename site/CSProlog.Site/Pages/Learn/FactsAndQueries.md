@@ -127,5 +127,5 @@ depends(react, scheduler).
 depends(vite, esbuild).
 depends(vite, rollup).
 
-?- depends(react, X).
+% Your query goes here
 ```

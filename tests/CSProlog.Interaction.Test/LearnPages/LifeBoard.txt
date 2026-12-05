@@ -23,6 +23,4 @@ false.
 N = 1
 false.
 === Example 3
-?- live_neighbors(1-2, [0-1, 1-1, 2-1], N).
-N = 3
-false.
+

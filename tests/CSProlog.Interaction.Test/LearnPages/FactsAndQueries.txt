@@ -30,6 +30,4 @@ true
 true
 false.
 === Example 6
-?- depends(react, X).
-X = scheduler
-false.
+

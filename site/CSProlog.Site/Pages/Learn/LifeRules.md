@@ -153,5 +153,5 @@ step(Live, Next) :-
     sort(Candidates0, Candidates),
     findall(C, (member(C, Candidates), alive_next(Live, C)), Next).
 
-?- step([0-0, 0-1, 1-0, 1-1], Next).
+% Your query goes here
 ```

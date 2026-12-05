@@ -98,5 +98,5 @@ live_neighbors(Cell, Live, N) :-
     findall(C, (neighbor(Cell, C), memberchk(C, Live)), Cs),
     length(Cs, N).
 
-?- live_neighbors(1-2, [0-1, 1-1, 2-1], N).
+% Your query goes here
 ```
