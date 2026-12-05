@@ -17,7 +17,7 @@ internal static class TermBuiltins
         DefineTypeCheck(engine, "atomic", static term => term is Atom or Integer);
         DefineTypeCheck(engine, "compound", static term => term is Compound);
         DefineTypeCheck(engine, "callable", static term => term is Atom or Compound);
-        engine.DefineDeterministicPredicate("is_list", 1, static (context, arguments) => ListShape.Of(context, arguments[0]).IsProper);
+        engine.DefineDeterministicPredicate("is_list", 1, static (context, arguments) => ListShape.IsProperList(context, arguments[0]));
 
         engine.DefineDeterministicPredicate("==", 2, static (context, arguments) => context.Compare(arguments[0], arguments[1]) == 0);
         engine.DefineDeterministicPredicate("\\==", 2, static (context, arguments) => context.Compare(arguments[0], arguments[1]) != 0);

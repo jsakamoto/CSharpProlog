@@ -292,7 +292,7 @@ internal sealed class Machine : IDisposable
 
     private void StepFindall(Term template, Term goal, Term bag)
     {
-        this.RequireListOrPartialList(bag);
+        ListShape.RequireListOrPartialList(this.context, bag);
         var choicePoint = new FindallChoicePoint(this.bindings.Mark, this.goals, template, bag);
         this.choicePoints.Add(choicePoint);
         this.goals = this.NewCallGoal(goal, this.choicePoints.Count, new FindallCollectGoal(choicePoint, this.goals));
@@ -307,7 +307,7 @@ internal sealed class Machine : IDisposable
     // Runs as findall(Witness-Template, Goal, Pairs), then groups the pairs by the witness (the free variables of Goal).
     private void StepBagof(Term template, Term goal, Term bag, string kind)
     {
-        this.RequireListOrPartialList(bag);
+        ListShape.RequireListOrPartialList(this.context, bag);
         var existential = new HashSet<Var>(ReferenceEqualityComparer.Instance);
         var inner = this.bindings.Resolve(goal);
         while (inner is Compound { Name: "^", ArgumentSpan.Length: 2 } quantified)
@@ -323,15 +323,6 @@ internal sealed class Machine : IDisposable
             new Compound("findall", new Compound("-", witness, template), inner, pairs),
             new Compound(AllSolutions.GroupsPredicateName, witness, pairs, bag, new Atom(kind)));
         this.goals = this.NewCallGoal(query, this.choicePoints.Count, this.goals);
-    }
-
-    private void RequireListOrPartialList(Term list)
-    {
-        var shape = ListShape.Of(this.context, list);
-        if (!shape.IsProper && !shape.IsPartial)
-        {
-            throw PrologErrors.TypeError("list", this.bindings.ResolveDeep(list));
-        }
     }
 
     private void StepCatch(Term goal, Term catcher, Term recovery)

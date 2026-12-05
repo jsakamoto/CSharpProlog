@@ -47,44 +47,48 @@ internal static class ListBuiltins
         }
     }
 
+    // The predicates below follow the cells one by one instead of collecting the elements first,
+    // so that memberchk/2 or nth0/3 near the head of a long list does not walk the whole list.
     private static IEnumerable<bool> Member(PredicateContext context, IReadOnlyList<Term> arguments)
     {
-        var shape = ListShape.Of(context, arguments[1]);
-        foreach (var item in shape.Items)
+        var current = context.Resolve(arguments[1]);
+        while (current is Compound { IsListCell: true } cell)
         {
-            yield return context.Unify(arguments[0], item);
+            yield return context.Unify(arguments[0], cell.ArgumentSpan[0]);
+            current = context.Resolve(cell.ArgumentSpan[1]);
         }
-        for (var skip = 0; shape.IsPartial; skip++)
+        for (var skip = 0; current is Var; skip++)
         {
             context.CancellationToken.ThrowIfCancellationRequested();
-            yield return context.Unify(shape.Tail, ListShape.Build([.. FreshVariables(skip), arguments[0]], new Var("_")));
+            yield return context.Unify(current, ListShape.Build([.. FreshVariables(skip), arguments[0]], new Var("_")));
         }
     }
 
     private static bool Memberchk(PredicateContext context, IReadOnlyList<Term> arguments)
     {
-        var shape = ListShape.Of(context, arguments[1]);
-        foreach (var item in shape.Items)
+        var current = context.Resolve(arguments[1]);
+        while (current is Compound { IsListCell: true } cell)
         {
-            if (context.Unify(arguments[0], item))
+            if (context.Unify(arguments[0], cell.ArgumentSpan[0]))
             {
                 return true;
             }
+            current = context.Resolve(cell.ArgumentSpan[1]);
         }
-        return shape.IsPartial && context.Unify(shape.Tail, ListShape.Build([arguments[0]], new Var("_")));
+        return current is Var && context.Unify(current, ListShape.Build([arguments[0]], new Var("_")));
     }
 
     private static IEnumerable<bool> Length(PredicateContext context, IReadOnlyList<Term> arguments)
     {
-        var shape = ListShape.Of(context, arguments[0]);
+        var (known, tail) = ListShape.Measure(context, arguments[0]);
         var length = context.Resolve(arguments[1]);
         BigInteger? wanted = length is Var ? null : TermBuiltins.RequireNonNegative(context, length);
-        if (shape.IsProper)
+        if (tail is Atom { Name: Atom.EmptyListName })
         {
-            yield return context.Unify(length, new Integer(shape.Items.Count));
+            yield return context.Unify(length, new Integer(known));
             yield break;
         }
-        if (!shape.IsPartial)
+        if (tail is not Var)
         {
             throw PrologErrors.TypeError("list", context.ResolveDeep(arguments[0]));
         }
@@ -94,20 +98,20 @@ internal static class ListBuiltins
             {
                 throw PrologErrors.ResourceError("memory");
             }
-            yield return wantedCount >= shape.Items.Count && context.Unify(shape.Tail, ListShape.Build(FreshVariables((int)wantedCount - shape.Items.Count)));
+            yield return wantedCount >= known && context.Unify(tail, ListShape.Build(FreshVariables((int)wantedCount - known)));
             yield break;
         }
-        for (var count = shape.Items.Count; ; count++)
+        for (var count = known; ; count++)
         {
             context.CancellationToken.ThrowIfCancellationRequested();
-            yield return context.Unify(shape.Tail, ListShape.Build(FreshVariables(count - shape.Items.Count))) && context.Unify(length, new Integer(count));
+            yield return context.Unify(tail, ListShape.Build(FreshVariables(count - known))) && context.Unify(length, new Integer(count));
         }
     }
 
     private static IEnumerable<bool> Nth(PredicateContext context, IReadOnlyList<Term> arguments, int origin)
     {
-        var shape = ListShape.Of(context, arguments[1]);
         var index = context.Resolve(arguments[0]);
+        var current = context.Resolve(arguments[1]);
         switch (index)
         {
             case Integer integer:
@@ -116,19 +120,27 @@ internal static class ListBuiltins
                 {
                     yield break;
                 }
-                if (position < shape.Items.Count)
+                var i = 0;
+                while (current is Compound { IsListCell: true } cell)
                 {
-                    yield return context.Unify(arguments[2], shape.Items[(int)position]);
+                    if (i == position)
+                    {
+                        yield return context.Unify(arguments[2], cell.ArgumentSpan[0]);
+                        yield break;
+                    }
+                    i++;
+                    current = context.Resolve(cell.ArgumentSpan[1]);
                 }
-                else if (shape.IsPartial && position <= int.MaxValue)
+                if (current is Var && position <= int.MaxValue)
                 {
-                    yield return context.Unify(shape.Tail, ListShape.Build([.. FreshVariables((int)position - shape.Items.Count), arguments[2]], new Var("_")));
+                    yield return context.Unify(current, ListShape.Build([.. FreshVariables((int)position - i), arguments[2]], new Var("_")));
                 }
                 break;
             case Var:
-                for (var i = 0; i < shape.Items.Count; i++)
+                for (var j = 0; current is Compound { IsListCell: true } cell; j++)
                 {
-                    yield return context.Unify(arguments[2], shape.Items[i]) && context.Unify(index, new Integer(i + origin));
+                    yield return context.Unify(arguments[2], cell.ArgumentSpan[0]) && context.Unify(index, new Integer(j + origin));
+                    current = context.Resolve(cell.ArgumentSpan[1]);
                 }
                 break;
             default:
@@ -138,15 +150,21 @@ internal static class ListBuiltins
 
     private static IEnumerable<bool> Last(PredicateContext context, IReadOnlyList<Term> arguments)
     {
-        var shape = ListShape.Of(context, arguments[0]);
-        if (shape.Items.Count > 0 && (shape.IsProper || shape.IsPartial))
+        Term? last = null;
+        var current = context.Resolve(arguments[0]);
+        while (current is Compound { IsListCell: true } cell)
         {
-            yield return context.Unify(shape.Tail, new Atom(Atom.EmptyListName)) && context.Unify(arguments[1], shape.Items[^1]);
+            last = cell.ArgumentSpan[0];
+            current = context.Resolve(cell.ArgumentSpan[1]);
         }
-        for (var skip = 0; shape.IsPartial; skip++)
+        if (last is not null && current is Var or Atom { Name: Atom.EmptyListName })
+        {
+            yield return context.Unify(current, new Atom(Atom.EmptyListName)) && context.Unify(arguments[1], last);
+        }
+        for (var skip = 0; current is Var; skip++)
         {
             context.CancellationToken.ThrowIfCancellationRequested();
-            yield return context.Unify(shape.Tail, ListShape.Build([.. FreshVariables(skip), arguments[1]]));
+            yield return context.Unify(current, ListShape.Build([.. FreshVariables(skip), arguments[1]]));
         }
     }
 
@@ -181,7 +199,7 @@ internal static class ListBuiltins
     private static bool Sort(PredicateContext context, IReadOnlyList<Term> arguments, bool unique)
     {
         var items = ListShape.RequireProper(context, arguments[0]);
-        RequireListOrPartialList(context, arguments[1]);
+        ListShape.RequireListOrPartialList(context, arguments[1]);
         return context.Unify(arguments[1], ListShape.Build(TermSorting.Sort(context, items, unique)));
     }
 
@@ -193,18 +211,9 @@ internal static class ListBuiltins
             Var => throw PrologErrors.InstantiationError(),
             var other => throw PrologErrors.TypeError("pair", context.ResolveDeep(other)),
         }).ToList();
-        RequireListOrPartialList(context, arguments[1]);
+        ListShape.RequireListOrPartialList(context, arguments[1]);
         var sorted = pairs.OrderBy(pair => pair.ArgumentSpan[0], Comparer<Term>.Create(context.Compare));
         return context.Unify(arguments[1], ListShape.Build(sorted.Cast<Term>()));
-    }
-
-    private static void RequireListOrPartialList(PredicateContext context, Term list)
-    {
-        var shape = ListShape.Of(context, list);
-        if (!shape.IsProper && !shape.IsPartial)
-        {
-            throw PrologErrors.TypeError("list", context.ResolveDeep(list));
-        }
     }
 
     private static IEnumerable<Term> FreshVariables(int count) => Enumerable.Range(0, count).Select(_ => (Term)new Var("_"));

@@ -21,6 +21,30 @@ internal readonly record struct ListShape(List<Term> Items, Term Tail)
         return new(items, current);
     }
 
+    // Like Of, but counts the cells instead of collecting the elements.
+    public static (int Count, Term Tail) Measure(PredicateContext context, Term list)
+    {
+        var count = 0;
+        var current = context.Resolve(list);
+        while (current is Compound { IsListCell: true } cell)
+        {
+            count++;
+            current = context.Resolve(cell.ArgumentSpan[1]);
+        }
+        return (count, current);
+    }
+
+    public static bool IsProperList(PredicateContext context, Term list) => Measure(context, list).Tail is Atom { Name: Atom.EmptyListName };
+
+    // A proper list or a partial list, as the last argument of findall/3 and sort/2 must be. Otherwise type_error(list).
+    public static void RequireListOrPartialList(PredicateContext context, Term list)
+    {
+        if (Measure(context, list).Tail is not (Var or Atom { Name: Atom.EmptyListName }))
+        {
+            throw PrologErrors.TypeError("list", context.ResolveDeep(list));
+        }
+    }
+
     // A proper list, or an error: instantiation_error for a partial list, type_error(list) otherwise.
     public static List<Term> RequireProper(PredicateContext context, Term list)
     {
