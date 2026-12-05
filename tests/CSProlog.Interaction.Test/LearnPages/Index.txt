@@ -1,4 +1,19 @@
 === Example 1
-?- likes(alice, What).
-What = prolog
+?- join([a, b], [c], Whole).
+Whole = [a,b,c]
+false.
+?- join(Front, Back, [a, b, c]).
+Front = [], Back = [a,b,c]
+Front = [a], Back = [b,c]
+Front = [a,b], Back = [c]
+Front = [a,b,c], Back = []
+false.
+=== Example 2
+?- paint(Left, Middle, Right).
+Left = red, Middle = green, Right = blue
+Left = red, Middle = blue, Right = green
+Left = green, Middle = red, Right = blue
+Left = green, Middle = blue, Right = red
+Left = blue, Middle = red, Right = green
+Left = blue, Middle = green, Right = red
 false.

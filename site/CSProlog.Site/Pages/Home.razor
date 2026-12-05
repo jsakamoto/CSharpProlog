@@ -13,7 +13,7 @@
             </div>
         </div>
         <p class="lead">
-            C#Prolog is a Prolog interpreter written in C#. Version 7 is rewritten from scratch.
+            Prolog is a programming language, and C#Prolog is an interpreter for it, written in C#. Version 7 is rewritten from scratch.
             Embed Prolog in your C# programs, run it in the browser with Blazor WebAssembly, or use it from the command line.
         </p>
         <div class="hero-buttons">
@@ -167,13 +167,17 @@
         """;
 
     private const string prologComparison = """
+        % Fact: Tom is a parent of Bob
         parent(tom, bob).
+        % Fact: Bob is a parent of Ann
         parent(bob, ann).
 
+        % Rule: a parent of a parent is a grandparent
         grandparent(X, Z) :-
             parent(X, Y),
             parent(Y, Z).
 
+        % Question: who is a grandchild of Tom?
         ?- grandparent(tom, Who).
         Who = ann
         """;

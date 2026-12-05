@@ -3,31 +3,84 @@ url: /learn
 title: Learn Prolog - C#Prolog
 $layout: CSProlog.Site.Layout.LearnLayout
 ---
-# Learn Prolog
+# No loops? No assignment? How?!
 
-This is a tutorial of Prolog for programmers who have never used it. If you write JavaScript or TypeScript, you already know enough to start.
+Welcome to **Learn Prolog**. Get ready, because Prolog breaks the rules you know.
 
-Prolog is different from the languages you use every day. You don't tell the computer what to do step by step. You tell it what is true, and then you ask questions. This tutorial shows how that works, one small step at a time.
+- There are **no `for` loops** and **no `while` loops**.
+- There are variables, but **you can't assign a new value to them**.
+- There are **no return values**.
+- And you will not often write an `if`.
 
-## Run the examples in the page
+> **Wait. Then how can anyone write a program at all?!**
 
-Every page has boxes like the one below. You can edit the text in a box and run it right in this page. Nothing is sent to a server. Press **Run** to try it.
+That is the mystery this tutorial solves, one small step at a time. If you write JavaScript or TypeScript, you already know enough to start. Welcome to a new world of programming!
+
+<p><a class="btn btn-primary" href="learn/introduction">Start chapter 1</a></p>
+
+## First, a surprise
+
+The two lines of `join` below join two lists. Press **Run**. The first question is the usual one, so press **Done**. The second question asks **backwards**. Which two lists make this one? Press **Next answer** again and again.
 
 ```prolog-run
-likes(alice, prolog).
-likes(bob, typescript).
+join([], Ys, Ys).
+join([X|Xs], Ys, [X|Zs]) :- join(Xs, Ys, Zs).
 
-?- likes(alice, What).
+?- join([a, b], [c], Whole).
+?- join(Front, Back, [a, b, c]).
 ```
 
-Chapter 1 explains how the boxes work.
+You never wrote how to split a list. You only said what joining means, and you got the splitting for free.
 
-## What you will build
+## A puzzle solver with no loop
 
-The tutorial ends with two programs.
+Paint three houses in a row, so that all three have different colors. Don't write how to search. Just write what a good answer looks like, and let Prolog find all of them.
 
-- **Conway's Game of Life.** Cells on a board live and die by a few simple rules. You will write those rules in Prolog almost as they are written in English.
-- **A Markdown to HTML converter.** It reads headings, paragraphs, lists, and emphasis, and writes HTML. You will write the grammar of Markdown, and Prolog reads the text with it.
+```prolog-run
+color(red). color(green). color(blue).
+
+paint(A, B, C) :-
+    color(A), color(B), color(C),
+    A \= B, B \= C, A \= C.
+
+?- paint(Left, Middle, Right).
+```
+
+You can edit the text in every box and run it right in the page. Nothing is sent to a server. Can you add a fourth color and see what happens?
+
+## Mysteries you will solve
+
+| The mystery | Where you solve it |
+| --- | --- |
+| How do you choose without writing `if`? | [Chapter 3, Rules](learn/rules) |
+| How do you repeat without a loop? | [Chapter 4, Recursion](learn/recursion) |
+| What good is a variable that you can't assign to? | [Chapter 5, Terms and unification](learn/terms-and-unification) |
+| How can one rule work backwards? | [Chapter 6, Lists](learn/lists) |
+| Who does all the searching? | [Chapter 8, Searching by backtracking](learn/backtracking) |
+
+## Where your journey ends
+
+You will not stop at small examples. You will build two real programs.
+
+**Conway's Game of Life.** Cells live and die by a few simple rules, and shapes start to move. You will write those rules in Prolog almost as they are written in English.
+
+```text
+ . # .          . . .
+ . . #    =>    # . #
+ # # #          . # #
+ . . .          . # .
+```
+
+**A Markdown to HTML converter.** It reads headings, paragraphs, lists, and emphasis. You will write the grammar of Markdown, and Prolog reads the text with it. It has no loops and no string indexes.
+
+```text
+# Hello             <h1>Hello</h1>
+I *love* it.   =>   <p>I <em>love</em> it.</p>
+```
+
+Ready? The first step takes only a few minutes.
+
+<p><a class="btn btn-primary" href="learn/introduction">Start the adventure</a></p>
 
 ## Contents
 
