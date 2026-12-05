@@ -8,7 +8,7 @@ C#Prolog: a Prolog interpreter written in C#, originally by John Pool (2007-2015
 
 `legacy/` keeps the documents of the old implementation for historical reasons: its `README.md`, `README.txt`, `LICENSE` (LGPL v3), `README (2007-2014).pdf` / `.doc` (the only place with release notes before v5), and `Docu/` (third-party reference papers, not project docs). They do not describe the rewrite.
 
-The rewrite will be licensed under the Mozilla Public License 2.0. A new `LICENSE` and `README.md` for the repository root are not written yet.
+The rewrite is licensed under the Mozilla Public License 2.0 (`LICENSE` at the repository root). The root `README.md` describes the rewrite.
 
 ## Planned rewrite
 
@@ -19,9 +19,11 @@ The engine and its C# API are being rewritten from scratch, without a deadline. 
 - `dotnet build` and `dotnet test` at the repository root build and test `CSProlog.slnx`. The target is `net11.0`.
 - `global.json` makes `dotnet test` run on Microsoft.Testing.Platform, so VSTest options such as `--logger` do not work. To run some of the tests, use `--filter` with a filter expression, such as `dotnet test --filter "FullyQualifiedName~CSProlog.Test.EngineTest"` or `dotnet test --filter "Name~Cut"`.
 - The build enforces the code style in `.editorconfig`. `this.` qualification and `var` everywhere are warnings when missing.
+- `dotnet build -c Release` also creates the NuGet packages (`CSProlog`, `CSProlog.Core`, `CSProlog.Syntax`) in `dist/`. Use it instead of `dotnet pack` on the solution, which failed with NU5026 because packing also runs during the build. The shared package settings, the version, and the target that puts the newest block of `RELEASE-NOTES.txt` into the package release notes are in `src/Directory.Build.props`. When editing `RELEASE-NOTES.txt`, never write "v." followed by a digit inside an item, because that target would cut the notes there.
 
 ## Layout
 
+- `src/CSProlog` is the `CSProlog` meta package. It has no code and depends on `CSProlog.Core` and `CSProlog.Syntax`.
 - `src/CSProlog.Core` is the core engine package (`CSProlog.Core`, namespace `CSProlog`). Internal APIs, such as defining builtin predicates and per-engine state, are visible to `tests/CSProlog.Core.Test` through `InternalsVisibleTo`.
 - `src/CSProlog.Syntax` is the parser package (`CSProlog.Syntax`). It reads and writes Prolog text (`Tokenizer`, `PrologReader`, `TermWriter`, `OperatorTable`), translates DCG rules (`Dcg`), and adds `Consult`, `Solve(string)`, and other extension methods in `PrologSyntax`. It uses the internal APIs of the core package through `InternalsVisibleTo`, and keeps its per-engine state in `SyntaxState`. Its tests are in `tests/CSProlog.Syntax.Test`.
 - `tests/CSProlog.Core.Test` holds NUnit tests with ChainingAssertion (`.Is(...)`). `TestTerms` has short helpers to build terms in tests.

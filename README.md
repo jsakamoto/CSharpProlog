@@ -1,0 +1,111 @@
+# CSharpProlog [![NuGet Package](https://img.shields.io/nuget/v/CSProlog.svg)](https://www.nuget.org/packages/CSProlog/)
+
+A Prolog interpreter written in C#, for .NET.
+
+## About v7
+
+CSharpProlog v7 is a complete rewrite, written from scratch.
+
+It keeps the name CSharpProlog, but it is a different library from v6 and earlier. The engine, the term types, and the C# API were designed again for modern .NET. It does not contain the code of the old implementation, and it is not compatible with the old API. Code that uses v6 or earlier needs changes to move to v7.
+
+The old implementation is not gone. Its source code and its whole commit history, including the work of John Pool, stay available on the [`vnext/master`](https://github.com/jsakamoto/CSharpProlog/tree/vnext/master) branch and in the other branches of this repository. Its documents are kept in the [legacy](legacy) folder of this branch.
+
+The same is true for the `CSProlog` package on NuGet. Version 7 and later of the package contain this new implementation, and version 6 and earlier contain the old one. If you update the `CSProlog` package from version 6 to version 7, expect to change your code.
+
+## Features
+
+- A core engine with the main ISO Prolog builtin predicates, such as control constructs, `catch/3` and `throw/1`, integer arithmetic, `findall/3`, `bagof/3`, `setof/3`, `assertz/1`, `retract/1`, atom predicates, and list predicates.
+- A separate package that reads and writes Prolog text, with user-defined operators (`op/3`) and DCG rules (`-->`).
+- A C# API to build terms and run queries, without writing Prolog text.
+- Queries that can be cancelled with a `CancellationToken`.
+- `SolveAsync`, which gives control back to the caller from time to time. On a single thread, such as in Blazor WebAssembly, the UI keeps working during a long query.
+- Integers of any size.
+
+## Packages
+
+| Package | What it contains |
+| --- | --- |
+| [`CSProlog`](https://www.nuget.org/packages/CSProlog/) | A package that brings in both `CSProlog.Core` and `CSProlog.Syntax`. Start with this one. |
+| [`CSProlog.Core`](https://www.nuget.org/packages/CSProlog.Core/) | The engine, the term types, and the builtin predicates. |
+| [`CSProlog.Syntax`](https://www.nuget.org/packages/CSProlog.Syntax/) | Reading and writing Prolog text, `Consult`, and queries written as text. |
+
+If you build terms only in C# and never read Prolog text, `CSProlog.Core` alone is enough.
+
+## Installation
+
+Add the `CSProlog` package to your project.
+
+```shell
+dotnet add package CSProlog
+```
+
+The packages target .NET 11. They are designed to work in Blazor WebAssembly too.
+
+## Getting started
+
+Run a query written as Prolog text.
+
+```csharp
+using CSProlog;
+
+var engine = new PrologEngine();
+engine.Consult("human(socrates).");
+engine.Consult("human(plato).");
+engine.Consult("mortal(X) :- human(X).");
+
+foreach (var solution in engine.Solve("mortal(Who)."))
+{
+    Console.WriteLine(solution["Who"]); // socrates, then plato
+}
+```
+
+Build terms and run a query in C#, without Prolog text.
+
+```csharp
+using CSProlog;
+
+var engine = new PrologEngine();
+engine.AddClause(new Compound("human", new Atom("socrates")));
+
+var who = new Var("Who");
+foreach (var solution in engine.Solve(new Compound("human", who)))
+{
+    Console.WriteLine(solution[who]); // socrates
+}
+```
+
+Run a query without blocking the UI.
+
+```csharp
+await foreach (var solution in engine.SolveAsync("between(1, 3, X)."))
+{
+    Console.WriteLine(solution); // X = 1, X = 2, X = 3
+}
+```
+
+## Building and testing
+
+The projects target .NET 11. To build and run all tests, run these commands at the repository root.
+
+```shell
+dotnet build
+dotnet test
+```
+
+## Design
+
+[DESIGN-DECISIONS.md](DESIGN-DECISIONS.md) records the design decisions of the rewrite, the open questions, and the known limitations.
+
+## History and acknowledgments
+
+CSharpProlog started as C#Prolog, a Prolog interpreter that John Pool of Amersfoort, the Netherlands, wrote and improved from 2007 to 2015. It grew into a reliable and fairly fast interpreter, with a command line interface, DCG, XML and JSON predicates, SQL predicates, and much more. Version 4.1, released in September 2015, was his last version.
+
+In 2015, J. Sakamoto imported C#Prolog 4.1 into this GitHub repository and continued to maintain it. Versions 5 and 6 were published on NuGet as the `CSProlog` package, with support for .NET Standard and .NET Core.
+
+Many people helped along the way. Josh Ahlstrom ([@poolofthought](https://github.com/poolofthought)) added the cross-platform console interpreter for .NET Core, unit tests, and many fixes. [@michelvosje](https://github.com/michelvosje) added the installation guide and the release notes to the documentation. Many more people reported issues and sent ideas and pull requests. See the [contributors](https://github.com/jsakamoto/CSharpProlog/graphs/contributors) page of this repository.
+
+v7 is a new implementation, but it would not exist without all this work. Many thanks to John Pool, who created C#Prolog and shared it with everyone, and to all the contributors of the earlier versions.
+
+## License
+
+The rewrite is licensed under the [Mozilla Public License 2.0](LICENSE). The old implementation was licensed under the GNU LGPL v3 (see [legacy/LICENSE](legacy/LICENSE)).

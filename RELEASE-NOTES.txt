@@ -1,0 +1,7 @@
+v.7.0.0
+- Feature: Rewrote CSharpProlog from scratch with a new, modern design for .NET 11. This version is not compatible with the API of version 6 and earlier.
+- Feature: Split the library into two packages, CSProlog.Core (the engine) and CSProlog.Syntax (reading and writing Prolog text). The CSProlog package brings in both.
+- Feature: Added a C# API to build terms and run queries without writing Prolog text.
+- Feature: Added SolveAsync, which gives control back to the caller during a long query, so that the UI keeps working in Blazor WebAssembly.
+- Feature: Added cancellation of a running query with a CancellationToken.
+- Feature: Added the occurs check, which can be turned on and off from C# or with set_prolog_flag/2.

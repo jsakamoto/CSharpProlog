@@ -11,7 +11,7 @@ Add an entry when a decision is made. Write what was decided and, if it was give
 - **Design from scratch.** The rewrite is designed from a clean slate. The current code in this repository is not a model to follow.
 - **Avoid global state.** Avoid anything that works like a global variable, such as static mutable fields or registries shared by the whole process.
 - **Works in Blazor WebAssembly.** The packages are also used inside Blazor WebAssembly. A GitHub Pages site is planned, with an introduction page, a playground (a CLI-like page where each line of Prolog text is passed to the engine and the results pile up), and help documents. So the packages must not depend on the file system, must work with trimming, and must not need reflection.
-- **License.** The rewrite is licensed under the Mozilla Public License 2.0 (MPL-2.0). The old implementation was LGPL v3, and its license file is kept in `legacy/`. A new `LICENSE` and `README.md` for the repository root will be written later.
+- **License.** The rewrite is licensed under the Mozilla Public License 2.0 (MPL-2.0). The old implementation was LGPL v3, and its license file is kept in `legacy/`. The repository root has the MPL-2.0 `LICENSE` and a new `README.md`.
 
 ## Decisions
 
@@ -311,6 +311,10 @@ These were decided by Claude while implementing, without stopping to ask.
 - **Order of variables.** The standard order puts variables in the order in which one query first compares them. ISO only asks for a fixed order, and this needs no global counter.
 - **Characters are code points.** Lengths and positions in atom predicates count Unicode code points, so an emoji counts as one character.
 - **Numbers from text.** `number_codes/2` and `number_chars/2` read integers such as `42`, `-7`, `0x1F`, `0o17`, and `0b101`, after optional leading layout. Other text throws `syntax_error(illegal_number)`.
+
+### The CSProlog meta package (2026-12-04)
+
+The existing NuGet package ID `CSProlog` is used for a meta package that references `CSProlog.Core` and `CSProlog.Syntax`. Its version 7 and later contain the rewrite, so users of version 6 get the new implementation by updating the package, with code changes. The README is written as if version 7 of the three packages were already released. The meta package is the project `src/CSProlog`.
 
 ### The parser package (2026-12-04)
 
