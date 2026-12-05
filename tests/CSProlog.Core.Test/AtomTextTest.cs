@@ -34,6 +34,8 @@ public class AtomTextTest
         One(C("atom_concat", x, A("def"), A("abcdef")), x).Is(A("abc"));
         new PrologEngine().Solve(C("atom_concat", x, y, A("ab"))).Select(s => (s[x], s[y]))
             .Is((A(""), A("ab")), (A("a"), A("b")), (A("ab"), A("")));
+        new PrologEngine().Solve(C("atom_concat", x, y, A("😀a"))).Select(s => (s[x], s[y]))
+            .Is((A(""), A("😀a")), (A("😀"), A("a")), (A("😀a"), A("")));
         Error(C("atom_concat", x, A("b"), new Var("Z"))).IsError(A("instantiation_error"));
         Error(C("atom_concat", I(1), A("b"), new Var("Z"))).IsError(C("type_error", A("atom"), I(1)));
     }

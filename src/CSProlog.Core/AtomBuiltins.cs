@@ -35,7 +35,7 @@ internal static class AtomBuiltins
         {
             TermBuiltins.RequireNonNegative(context, length);
         }
-        return context.Unify(length, new Integer(Runes(atom.Name).Length));
+        return context.Unify(length, new Integer(RuneCount(atom.Name)));
     }
 
     private static IEnumerable<bool> AtomConcat(PredicateContext context, IReadOnlyList<Term> arguments)
@@ -48,22 +48,23 @@ internal static class AtomBuiltins
             yield break;
         }
         var whole = OptionalAtom(context, arguments[2]) ?? throw PrologErrors.InstantiationError();
-        var runes = Runes(whole.Name);
-        for (var i = 0; i <= runes.Length; i++)
+        var text = whole.Name;
+        foreach (var start in RuneStarts(text))
         {
-            yield return context.Unify(arguments[0], new Atom(Text(runes, 0, i)))
-                && context.Unify(arguments[1], new Atom(Text(runes, i, runes.Length - i)));
+            yield return context.Unify(arguments[0], new Atom(text[..start])) && context.Unify(arguments[1], new Atom(text[start..]));
         }
     }
 
     private static IEnumerable<bool> SubAtom(PredicateContext context, IReadOnlyList<Term> arguments)
     {
-        var runes = Runes(RequireAtom(context, arguments[0]).Name);
+        var text = RequireAtom(context, arguments[0]).Name;
+        var starts = RuneStarts(text);
+        var count = starts.Length - 1;
         var bounds = new[] { arguments[1], arguments[2], arguments[3] }.Select(argument => OptionalNonNegative(context, argument)).ToArray();
         var sub = OptionalAtom(context, arguments[4]);
 
         // A position or a length past the end of the atom has no answer. It may not fit in an int.
-        if (bounds.Any(bound => bound > runes.Length))
+        if (bounds.Any(bound => bound > count))
         {
             yield break;
         }
@@ -71,23 +72,24 @@ internal static class AtomBuiltins
 
         if (sub is not null)
         {
-            var subRunes = Runes(sub.Name);
-            for (var b = 0; b + subRunes.Length <= runes.Length; b++)
+            // The sub atom is whole code points, so a match that starts at a code point boundary also ends at one.
+            var subCount = RuneCount(sub.Name);
+            for (var b = 0; b + subCount <= count; b++)
             {
-                if (runes.AsSpan(b, subRunes.Length).SequenceEqual(subRunes))
+                if (text.AsSpan(starts[b]).StartsWith(sub.Name, StringComparison.Ordinal))
                 {
-                    yield return Answer(b, subRunes.Length);
+                    yield return Answer(b, subCount);
                 }
             }
             yield break;
         }
-        for (var b = before ?? 0; b <= (before ?? runes.Length); b++)
+        for (var b = before ?? 0; b <= (before ?? count); b++)
         {
-            for (var l = length ?? 0; b + l <= runes.Length && l <= (length ?? runes.Length); l++)
+            for (var l = length ?? 0; b + l <= count && l <= (length ?? count); l++)
             {
-                if (after is null || runes.Length - b - l == after)
+                if (after is null || count - b - l == after)
                 {
-                    yield return Answer(b, l) && context.Unify(arguments[4], new Atom(Text(runes, b, l)));
+                    yield return Answer(b, l) && context.Unify(arguments[4], new Atom(text[starts[b]..starts[b + l]]));
                 }
             }
         }
@@ -95,7 +97,7 @@ internal static class AtomBuiltins
         bool Answer(int b, int l)
             => context.Unify(arguments[1], new Integer(b))
             && context.Unify(arguments[2], new Integer(l))
-            && context.Unify(arguments[3], new Integer(runes.Length - b - l));
+            && context.Unify(arguments[3], new Integer(count - b - l));
     }
 
     private static bool AtomText(PredicateContext context, IReadOnlyList<Term> arguments, TextKind kind)
@@ -179,6 +181,7 @@ internal static class AtomBuiltins
     private static string FromList(PredicateContext context, Term list, TextKind kind)
     {
         var builder = new StringBuilder();
+        Span<char> chars = stackalloc char[2];
         foreach (var item in ListShape.RequireProper(context, list))
         {
             var element = context.Resolve(item);
@@ -186,7 +189,8 @@ internal static class AtomBuiltins
             {
                 throw PrologErrors.InstantiationError();
             }
-            builder.Append(kind == TextKind.Chars ? RequireCharacter(context, element).ToString() : RequireCode(context, element).ToString());
+            var rune = kind == TextKind.Chars ? RequireCharacter(context, element) : RequireCode(context, element);
+            builder.Append(chars[..rune.EncodeToUtf16(chars)]);
         }
         return builder.ToString();
     }
@@ -225,7 +229,27 @@ internal static class AtomBuiltins
     private static BigInteger? OptionalNonNegative(PredicateContext context, Term term)
         => context.Resolve(term) is Var ? null : TermBuiltins.RequireNonNegative(context, term);
 
-    private static Rune[] Runes(string text) => [.. text.EnumerateRunes()];
+    private static int RuneCount(string text)
+    {
+        var count = 0;
+        foreach (var _ in text.EnumerateRunes())
+        {
+            count++;
+        }
+        return count;
+    }
 
-    private static string Text(Rune[] runes, int start, int length) => string.Concat(runes.AsSpan(start, length).ToArray().Select(rune => rune.ToString()));
+    // The UTF-16 index where each code point starts, and the length of the text at the end. Positions count code points.
+    private static int[] RuneStarts(string text)
+    {
+        var starts = new List<int>(text.Length + 1);
+        var index = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            starts.Add(index);
+            index += rune.Utf16SequenceLength;
+        }
+        starts.Add(text.Length);
+        return [.. starts];
+    }
 }
