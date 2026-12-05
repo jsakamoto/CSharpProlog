@@ -42,6 +42,13 @@ public class SyntaxErrorTest
         Description(QueryError("X = \"abc\"")).Is("double_quoted_text_not_supported");
     }
 
+    [TestCase(@"X = '\x\'")]
+    [TestCase(@"X = '\xg\'")]
+    public void HexadecimalEscapeWithoutDigits(string query)
+    {
+        Description(QueryError(query)).Is("undefined_escape_sequence");
+    }
+
     [Test]
     public void FloatsAreNotSupportedYet()
     {

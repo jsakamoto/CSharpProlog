@@ -36,6 +36,22 @@ public class KeyCommandsTest
 
     [Test]
     public void AtATracedPort_OtherKeysMeanNothing() => KeyCommands.ToTraceAction(Key('x')).IsNull();
+
+    [Test]
+    public void ReadKey_GivesTheKeyWhenOneIsThere()
+    {
+        var polls = 0;
+        KeyCommands.ReadKey(() => ++polls >= 3, () => Key(';'), CancellationToken.None).KeyChar.Is(';');
+        polls.Is(3);
+    }
+
+    // Ctrl+C cancels the token while the CLI waits for a key after an answer or at a traced port.
+    [Test]
+    public void ReadKey_StopsWaitingWhenTheTokenIsCancelled()
+    {
+        using var source = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        Assert.Throws<OperationCanceledException>(() => KeyCommands.ReadKey(() => false, () => throw new InvalidOperationException(), source.Token));
+    }
 }
 
 // Enter on a terminal runs the input only when this says that it is complete.

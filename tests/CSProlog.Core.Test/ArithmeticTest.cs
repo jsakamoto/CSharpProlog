@@ -18,6 +18,18 @@ public class ArithmeticTest
     }
 
     [Test]
+    public void Power_WithAnExponentLargerThanAnInt()
+    {
+        var large = C("+", I(int.MaxValue), I(1));
+        Evaluate(C("^", I(-1), large)).Is(I(1));
+        Evaluate(C("^", I(-1), C("+", large, I(1)))).Is(I(-1));
+        Evaluate(C("^", I(1), large)).Is(I(1));
+        Evaluate(C("^", I(0), large)).Is(I(0));
+        Evaluate(C("^", I(0), I(0))).Is(I(1));
+        EvaluateError(C("^", I(2), large)).IsError(C("resource_error", A("memory")));
+    }
+
+    [Test]
     public void Is_Evaluates()
     {
         Evaluate(C("+", I(1), C("*", I(2), I(3)))).Is(I(7));

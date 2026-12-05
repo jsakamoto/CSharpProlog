@@ -336,7 +336,7 @@ internal sealed class Machine : IDisposable
 
     private void StepCatch(Term goal, Term catcher, Term recovery)
     {
-        var choicePoint = new CatchChoicePoint(this.bindings.Mark, this.goals, catcher, recovery);
+        var choicePoint = new CatchChoicePoint(this.bindings.Mark, this.goals, catcher, recovery, this.currentDepth);
         this.choicePoints.Add(choicePoint);
         this.goals = this.NewCallGoal(goal, this.choicePoints.Count, new CatchExitGoal(choicePoint, this.goals));
     }
@@ -549,14 +549,24 @@ internal sealed class Machine : IDisposable
             }
             this.CutTo(index + 1);
             this.choicePoints.RemoveAt(index);
+            this.StopSkippingIfTheBoxIsGone();
             this.bindings.UndoTo(exit.ChoicePoint.Mark);
             if (this.bindings.Unify(ball, exit.ChoicePoint.Catcher))
             {
-                this.goals = this.NewCallGoal(exit.ChoicePoint.Recovery, this.choicePoints.Count, exit.ChoicePoint.Continuation);
+                this.goals = new CallGoal(exit.ChoicePoint.Recovery, this.choicePoints.Count, exit.ChoicePoint.Continuation, exit.ChoicePoint.Depth);
                 return true;
             }
         }
         return false;
+    }
+
+    // An exception can leave the skipped call without its Exit or Fail port. The Fail choice point is then gone too.
+    private void StopSkippingIfTheBoxIsGone()
+    {
+        if (this.skipping is { } box && !this.choicePoints.Exists(choicePoint => choicePoint is TraceFailChoicePoint fail && ReferenceEquals(fail.Box, box)))
+        {
+            this.skipping = null;
+        }
     }
 
     private void CutTo(int height)

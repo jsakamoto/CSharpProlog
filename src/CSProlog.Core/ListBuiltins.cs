@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace CSProlog;
 
 /// <summary>
@@ -76,7 +78,7 @@ internal static class ListBuiltins
     {
         var shape = ListShape.Of(context, arguments[0]);
         var length = context.Resolve(arguments[1]);
-        int? wanted = length is Var ? null : TermBuiltins.RequireNonNegativeInteger(context, length);
+        BigInteger? wanted = length is Var ? null : TermBuiltins.RequireNonNegative(context, length);
         if (shape.IsProper)
         {
             yield return context.Unify(length, new Integer(shape.Items.Count));
@@ -86,9 +88,13 @@ internal static class ListBuiltins
         {
             throw PrologErrors.TypeError("list", context.ResolveDeep(arguments[0]));
         }
-        if (wanted is not null)
+        if (wanted is { } wantedCount)
         {
-            yield return wanted >= shape.Items.Count && context.Unify(shape.Tail, ListShape.Build(FreshVariables(wanted.Value - shape.Items.Count)));
+            if (wantedCount > int.MaxValue)
+            {
+                throw PrologErrors.ResourceError("memory");
+            }
+            yield return wantedCount >= shape.Items.Count && context.Unify(shape.Tail, ListShape.Build(FreshVariables((int)wantedCount - shape.Items.Count)));
             yield break;
         }
         for (var count = shape.Items.Count; ; count++)

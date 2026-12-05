@@ -55,9 +55,9 @@ internal sealed class Tokenizer(string text)
         {
             return Make(TokenKind.Variable, this.ReadWhile(static ch => char.IsAsciiLetterOrDigit(ch) || ch == '_'));
         }
-        if (char.IsLetter(c))
+        if (this.RuneAt(this.position) is { } first && Rune.IsLetter(first))
         {
-            return Make(TokenKind.Name, this.ReadWhile(static ch => char.IsLetterOrDigit(ch) || ch == '_'));
+            return Make(TokenKind.Name, this.ReadName());
         }
         switch (c)
         {
@@ -145,6 +145,20 @@ internal sealed class Tokenizer(string text)
             skipped = true;
         }
         return skipped;
+    }
+
+    // Letters outside the BMP take two UTF-16 code units, so a name is read by code points.
+    private Rune? RuneAt(int index)
+        => index < text.Length && Rune.DecodeFromUtf16(text.AsSpan(index), out var rune, out _) == System.Buffers.OperationStatus.Done ? rune : null;
+
+    private string ReadName()
+    {
+        var start = this.position;
+        while (this.RuneAt(this.position) is { } rune && (Rune.IsLetterOrDigit(rune) || rune.Value == '_'))
+        {
+            this.position += rune.Utf16SequenceLength;
+        }
+        return text[start..this.position];
     }
 
     private string ReadWhile(Func<char, bool> predicate)
@@ -302,8 +316,9 @@ internal sealed class Tokenizer(string text)
     // Reads \xHH..\ or \NNN\, where the closing backslash is required.
     private Rune ReadEscapedCode(int radix)
     {
+        var start = this.position;
         var value = this.ReadDigits(radix);
-        if (this.Peek() != '\\')
+        if (this.position == start || this.Peek() != '\\')
         {
             throw this.Error("undefined_escape_sequence");
         }

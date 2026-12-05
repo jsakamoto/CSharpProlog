@@ -155,6 +155,17 @@ public class DatabaseTest
         Assert.Throws<PrologException>(() => engine.Solve(C("current_predicate", A("foo"))).ToList())
             .IsError(C("type_error", A("predicate_indicator"), A("foo")));
     }
+
+    [Test]
+    public void CurrentPredicate_FindsAPredicateWithNoClauses()
+    {
+        var engine = new PrologEngine();
+        var x = new Var("X");
+        engine.Solve(And(C("dynamic", C("/", A("p"), I(1))), C("current_predicate", C("/", A("p"), I(1))))).Count().Is(1);
+        engine.AddClause(C("q", I(1)));
+        engine.Solve(And(C("retract", C("q", x)), C("current_predicate", C("/", A("q"), I(1))))).Count().Is(1);
+        engine.Solve(And(C("abolish", C("/", A("q"), I(1))), C("current_predicate", C("/", A("q"), I(1))))).Count().Is(0);
+    }
 }
 
 public class DynamicDeclarationTest

@@ -21,5 +21,7 @@ internal static class PrologErrors
 
     public static PrologException RepresentationError(string flag) => Create(new Compound("representation_error", new Atom(flag)));
 
+    public static PrologException ResourceError(string resource) => Create(new Compound("resource_error", new Atom(resource)));
+
     private static PrologException Create(Term formal) => new(new Compound("error", formal, new Var("_")));
 }

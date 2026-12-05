@@ -6,7 +6,8 @@ namespace CSProlog;
 internal sealed class Bindings(PrologEngine engine)
 {
     private readonly Dictionary<Var, Term> values = [with(ReferenceEqualityComparer.Instance)];
-    private readonly List<Var> trail = [];
+    // A binding, or an entry of the variable order. Both are undone on backtracking.
+    private readonly List<(Var Variable, bool IsOrder)> trail = [];
     private readonly Stack<(Term Left, Term Right)> pending = [];
     private readonly Dictionary<Var, long> variableOrder = [with(ReferenceEqualityComparer.Instance)];
 
@@ -39,12 +40,14 @@ internal sealed class Bindings(PrologEngine engine)
     }
 
     // Variables are ordered by when this query first compared them. ISO only asks for a fixed order.
+    // Backtracking forgets the order of variables first compared after the choice point, so a failure-driven loop does not grow it.
     public long GetVariableOrder(Var variable)
     {
         if (!this.variableOrder.TryGetValue(variable, out var order))
         {
             order = this.variableOrder.Count;
             this.variableOrder.Add(variable, order);
+            this.trail.Add((variable, true));
         }
         return order;
     }
@@ -62,7 +65,15 @@ internal sealed class Bindings(PrologEngine engine)
     {
         for (var i = this.trail.Count - 1; i >= mark; i--)
         {
-            this.values.Remove(this.trail[i]);
+            var (variable, isOrder) = this.trail[i];
+            if (isOrder)
+            {
+                this.variableOrder.Remove(variable);
+            }
+            else
+            {
+                this.values.Remove(variable);
+            }
         }
         this.trail.RemoveRange(mark, this.trail.Count - mark);
     }
@@ -134,7 +145,7 @@ internal sealed class Bindings(PrologEngine engine)
     private void Bind(Var variable, Term value)
     {
         this.values[variable] = value;
-        this.trail.Add(variable);
+        this.trail.Add((variable, false));
     }
 
     private bool PushArguments(Compound a, Compound b)

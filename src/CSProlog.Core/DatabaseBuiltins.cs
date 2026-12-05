@@ -100,7 +100,8 @@ internal static class DatabaseBuiltins
         }
         foreach (var (indicator, entry) in context.Engine.GetPredicates())
         {
-            if (entry is UserPredicate { Clauses.IsEmpty: false })
+            // A predicate made by dynamic/1, or whose clauses were all retracted, still exists.
+            if (entry is UserPredicate)
             {
                 yield return context.Unify(pattern, indicator.ToTerm());
             }

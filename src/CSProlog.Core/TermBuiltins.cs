@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace CSProlog;
 
 /// <summary>
@@ -147,15 +149,21 @@ internal static class TermBuiltins
         };
     }
 
+    // For an arity. A count or a position, which can be larger, uses RequireNonNegative instead.
     public static int RequireNonNegativeInteger(PredicateContext context, Term term)
+    {
+        var value = RequireNonNegative(context, term);
+        return value <= int.MaxValue ? (int)value : throw PrologErrors.RepresentationError("max_arity");
+    }
+
+    public static BigInteger RequireNonNegative(PredicateContext context, Term term)
     {
         var value = context.Resolve(term);
         return value switch
         {
             Var => throw PrologErrors.InstantiationError(),
             Integer { Value.Sign: < 0 } negative => throw PrologErrors.DomainError("not_less_than_zero", negative),
-            Integer integer when integer.Value <= int.MaxValue => (int)integer.Value,
-            Integer => throw PrologErrors.RepresentationError("max_arity"),
+            Integer integer => integer.Value,
             _ => throw PrologErrors.TypeError("integer", context.ResolveDeep(value)),
         };
     }

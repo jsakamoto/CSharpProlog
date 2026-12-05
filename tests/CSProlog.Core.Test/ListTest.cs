@@ -78,6 +78,9 @@ public class ListTest
         engine.Solve(C("length", C(".", A("a"), l), I(1))).Single()[l].Is(L());
         engine.Solve(C("length", C(".", A("a"), l), I(0))).Count().Is(0);
         Error(C("length", l, I(-1))).IsError(C("domain_error", A("not_less_than_zero"), I(-1)));
+        var large = new Integer(new System.Numerics.BigInteger(int.MaxValue) + 1);
+        engine.Solve(C("length", L(A("a")), large)).Count().Is(0);
+        Error(C("length", l, large)).IsError(C("resource_error", A("memory")));
         Error(C("length", l, A("a"))).IsError(C("type_error", A("integer"), A("a")));
         Error(C("length", A("foo"), n)).IsError(C("type_error", A("list"), A("foo")));
     }

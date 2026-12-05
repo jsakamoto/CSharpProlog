@@ -109,6 +109,21 @@ public class WriteTest
         new PrologEngine().Solve(query).Count().Is(1);
     }
 
+    [TestCase("tab(-1).", "domain_error(not_less_than_zero,-1)")]
+    [TestCase("tab(10000000000).", "representation_error(max_integer)")]
+    [TestCase("tab(foo).", "type_error(evaluable,foo/0)")]
+    public void Tab_Errors(string query, string formal) => this.WriteTerm_Errors(query, formal);
+
+    [Test]
+    public void OperatorAtomsNextToAnOperator()
+    {
+        Output("writeq(+(-, a)).").Is("(-)+a");
+        Output("writeq(- = a).").Is("(-)=a");
+        Output("writeq(a = -).").Is("a=(-)");
+        Output("writeq(f(-, +)).").Is("f(-,+)");
+        Output("writeq([-]).").Is("[-]");
+    }
+
     [Test]
     public void FormatTerm()
     {

@@ -183,7 +183,7 @@ public sealed class PrologEngine
             if (status == MachineStatus.WaitingForTracer)
             {
                 // The tracer did not answer at once. This blocks the thread, so a host that waits for the user should use SolveAsync.
-                machine.PendingTracerTask!.GetAwaiter().GetResult();
+                machine.PendingTracerTask!.WaitAsync(cancellationToken).GetAwaiter().GetResult();
                 continue;
             }
             if (status == MachineStatus.NoMoreSolutions)
@@ -208,7 +208,7 @@ public sealed class PrologEngine
             }
             if (status == MachineStatus.WaitingForTracer)
             {
-                await machine.PendingTracerTask!;
+                await machine.PendingTracerTask!.WaitAsync(cancellationToken);
                 continue;
             }
             if (status == MachineStatus.NoMoreSolutions)

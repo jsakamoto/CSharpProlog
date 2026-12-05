@@ -19,11 +19,7 @@ internal static class SyntaxBuiltins
             context.GetState<SyntaxState>().Output.WriteLine();
             return true;
         });
-        engine.DefineDeterministicPredicate("tab", 1, static (context, arguments) =>
-        {
-            context.GetState<SyntaxState>().Output.Write(new string(' ', (int)Arithmetic.Evaluate(context, arguments[0])));
-            return true;
-        });
+        engine.DefineDeterministicPredicate("tab", 1, Tab);
         engine.DefineExpandingPredicate("phrase", 2, static (context, arguments) => Phrase(context, arguments[0], arguments[1], new Atom(Atom.EmptyListName)));
         engine.DefineExpandingPredicate("phrase", 3, static (context, arguments) => Phrase(context, arguments[0], arguments[1], arguments[2]));
         engine.DefineDeterministicPredicate("discontiguous", 1, static (_, _) => true);
@@ -134,6 +130,21 @@ internal static class SyntaxBuiltins
         yield return body;
     }
 
+    private static bool Tab(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var count = Arithmetic.Evaluate(context, arguments[0]);
+        if (count.Sign < 0)
+        {
+            throw PrologErrors.DomainError("not_less_than_zero", new Integer(count));
+        }
+        if (count > int.MaxValue)
+        {
+            throw PrologErrors.RepresentationError("max_integer");
+        }
+        context.GetState<SyntaxState>().Output.Write(new string(' ', (int)count));
+        return true;
+    }
+
     private static bool Write(PredicateContext context, Term term, WriteOptions options)
     {
         var state = context.GetState<SyntaxState>();
@@ -237,12 +248,13 @@ internal static class SyntaxBuiltins
     private static IEnumerable<bool> CurrentOp(PredicateContext context, IReadOnlyList<Term> arguments)
     {
         var priority = context.Resolve(arguments[0]);
-        if (priority is not (Var or Integer))
+        if (priority is not (Var or Integer) || (priority is Integer integer && (integer.Value.Sign < 0 || integer.Value > 1200)))
         {
             throw PrologErrors.DomainError("operator_priority", context.ResolveDeep(priority));
         }
         var type = context.Resolve(arguments[1]);
-        if (type is not (Var or Atom))
+        if (type is not (Var or Atom) || (type is Atom { Name: var specifier }
+            && !OperatorTable.IsPrefixType(specifier) && !OperatorTable.IsInfixType(specifier) && !OperatorTable.IsPostfixType(specifier)))
         {
             throw PrologErrors.DomainError("operator_specifier", context.ResolveDeep(type));
         }

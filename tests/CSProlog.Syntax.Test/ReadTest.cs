@@ -25,6 +25,14 @@ public class ReadTest
         Read("café").Is(A("café"));
     }
 
+    // U+10428 and U+10429 are letters outside the BMP, so each takes two UTF-16 code units.
+    [Test]
+    public void Atoms_WithLettersOutsideTheBmp()
+    {
+        Read("\U00010428bc").Is(A("\U00010428bc"));
+        Read("a\U00010429").Is(A("a\U00010429"));
+    }
+
     [Test]
     public void Numbers()
     {

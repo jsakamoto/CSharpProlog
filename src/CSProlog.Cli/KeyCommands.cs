@@ -5,6 +5,28 @@ namespace CSProlog.Cli;
 /// </summary>
 internal static class KeyCommands
 {
+    private static readonly TimeSpan pollInterval = TimeSpan.FromMilliseconds(20);
+
+    /// <summary>
+    /// Waits for a key, and stops waiting with <see cref="OperationCanceledException"/> when the token is cancelled.
+    /// </summary>
+    /// <param name="keyAvailable">Tells whether a key is waiting to be read.</param>
+    /// <param name="readKey">Reads the key.</param>
+    /// <param name="cancellationToken">The token that Ctrl+C cancels.</param>
+    // Console.ReadKey cannot be cancelled, so it is called only after a key is there.
+    public static ConsoleKeyInfo ReadKey(Func<bool> keyAvailable, Func<ConsoleKeyInfo> readKey, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (keyAvailable())
+            {
+                return readKey();
+            }
+            cancellationToken.WaitHandle.WaitOne(pollInterval);
+        }
+    }
+
     /// <summary>
     /// Tells whether a key after an answer asks for the next answer (<see langword="true"/>), stops the query
     /// (<see langword="false"/>), or means nothing (<see langword="null"/>).

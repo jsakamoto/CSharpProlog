@@ -47,6 +47,22 @@ public class PrologSessionTest
     }
 
     [Test]
+    public void Consult_DescribesAClauseReplacedByAnother()
+    {
+        var session = new PrologSession(new PrologEngine());
+        session.Consult("p(a).");
+        Messages(session.Consult(":- retract(p(a)), assertz(p(b)).")).Is("Removed 1 clause from p/1.", "Added 1 clause to p/1.");
+    }
+
+    [Test]
+    public void Consult_DescribesAnAbolishedPredicate()
+    {
+        var session = new PrologSession(new PrologEngine());
+        session.Consult("p(a). p(b).");
+        Messages(session.Consult(":- abolish(p/1).")).Is("Removed 2 clauses from p/1.");
+    }
+
+    [Test]
     public void Consult_DirectiveOnly_GivesNoMessage()
     {
         var session = new PrologSession(new PrologEngine());
@@ -97,4 +113,27 @@ public class FormatErrorTest
         var error = Assert.Throws<PrologException>(() => session.Engine.Solve("undefined_thing.").ToList())!;
         session.FormatError(error).Is("ERROR: error(existence_error(procedure,undefined_thing/0),_G1)");
     }
+}
+
+// The CLI and the playground run the input on Enter only when this says that it is complete.
+public class InputCompletionTest
+{
+    [TestCase("human(socrates).")]
+    [TestCase(".")]
+    [TestCase("X = 1 .  ")]
+    [TestCase("a. b.")]
+    [TestCase("member(X, [a, b]). % first two members")]
+    [TestCase("member(X, [a, b]). /* first two */")]
+    [TestCase("X = 'a. b'.")]
+    [TestCase("X = \"a\".")]
+    public void Complete(string input) => PrologSession.IsComplete(input).IsTrue();
+
+    [TestCase("")]
+    [TestCase(";")]
+    [TestCase("member(X, [a, b])")]
+    [TestCase("a. b")]
+    [TestCase("X = 'a.")]
+    [TestCase("X = 1. /* not closed")]
+    [TestCase("X = a.b")]
+    public void NotComplete(string input) => PrologSession.IsComplete(input).IsFalse();
 }

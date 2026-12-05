@@ -85,6 +85,7 @@
     private int traceLines;
     private ElementReference inputBox;
     private IJSObjectReference? module;
+    private DotNetObjectReference<Playground>? selfReference;
 
     private bool CanEdit => this.IsInteractive && !this.running;
 
@@ -302,13 +303,18 @@
     {
         try
         {
-            await this.module!.InvokeVoidAsync("initialize", this.inputBox);
+            this.selfReference = DotNetObjectReference.Create(this);
+            await this.module!.InvokeVoidAsync("initialize", this.inputBox, this.selfReference);
         }
         catch (JSException)
         {
             // Without it, the Run button still works. Only the Enter key shortcut is lost.
         }
     }
+
+    // Called by Playground.razor.ts when Enter is pressed.
+    [JSInvokable]
+    public bool IsComplete(string text) => PrologSession.IsComplete(text);
 
     private void AppendToLastAnswer(string text)
     {
@@ -348,5 +354,6 @@
             {
             }
         }
+        this.selfReference?.Dispose();
     }
 }

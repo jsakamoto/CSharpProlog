@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace CSProlog;
 
 /// <summary>
@@ -79,7 +81,7 @@ public sealed class PrologSession
     /// <param name="text">The Prolog text to consult.</param>
     public ConsultResult Consult(string text)
     {
-        var before = this.CountClauses();
+        var before = this.GetClauses();
         PrologException? error = null;
         try
         {
@@ -89,7 +91,36 @@ public sealed class PrologSession
         {
             error = exception;
         }
-        return new(this.Describe(before, this.CountClauses()), error);
+        return new(this.Describe(before, this.GetClauses()), error);
+    }
+
+    /// <summary>
+    /// Tells whether the input ends with the end of a clause or a query, a period that is not inside a quoted atom or a comment.
+    /// Enter runs the input only then, and otherwise starts a new line.
+    /// </summary>
+    /// <param name="input">The input typed so far.</param>
+    public static bool IsComplete(string input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        try
+        {
+            var tokenizer = new Tokenizer(input);
+            var last = TokenKind.EndOfText;
+            for (var token = tokenizer.Next(); token.Kind != TokenKind.EndOfText; token = tokenizer.Next())
+            {
+                last = token.Kind;
+            }
+            return last == TokenKind.End;
+        }
+        catch (PrologSyntaxException exception) when (exception.ErrorTerm is Compound { Arguments: [Compound { Arguments: [Atom { Name: "unterminated_quoted" or "unterminated_block_comment" }] }, _] })
+        {
+            return false;
+        }
+        catch (PrologSyntaxException)
+        {
+            // Other errors cannot be fixed by typing more, so input that ends with a period runs and shows the error.
+            return input.TrimEnd().EndsWith('.');
+        }
     }
 
     /// <summary>
@@ -108,27 +139,37 @@ public sealed class PrologSession
         return $"ERROR: {this.Engine.FormatTerm(exception.ErrorTerm)}";
     }
 
-    private Dictionary<PredicateIndicator, int> CountClauses()
+    private Dictionary<PredicateIndicator, ImmutableList<Clause>> GetClauses()
         => this.Engine.GetPredicates()
             .Where(pair => pair.Value is UserPredicate)
-            .ToDictionary(pair => pair.Key, pair => ((UserPredicate)pair.Value).Clauses.Count);
+            .ToDictionary(pair => pair.Key, pair => ((UserPredicate)pair.Value).Clauses);
 
-    private List<string> Describe(Dictionary<PredicateIndicator, int> before, Dictionary<PredicateIndicator, int> after)
+    // Compares the clause objects, not their numbers, so that retracting one clause and adding another is told too.
+    private List<string> Describe(Dictionary<PredicateIndicator, ImmutableList<Clause>> before, Dictionary<PredicateIndicator, ImmutableList<Clause>> after)
     {
         var messages = new List<string>();
-        foreach (var (indicator, count) in after)
+        foreach (var (indicator, clauses) in after)
         {
-            var change = count - before.GetValueOrDefault(indicator);
-            if (change != 0)
+            var old = before.GetValueOrDefault(indicator, []);
+            if (ReferenceEquals(old, clauses))
             {
-                messages.Add(this.Describe(indicator, change));
+                continue;
+            }
+            var kept = old.Intersect(clauses, ReferenceEqualityComparer.Instance).Count();
+            if (old.Count > kept)
+            {
+                messages.Add(this.Describe(indicator, kept - old.Count));
+            }
+            if (clauses.Count > kept)
+            {
+                messages.Add(this.Describe(indicator, clauses.Count - kept));
             }
         }
-        foreach (var (indicator, count) in before)
+        foreach (var (indicator, clauses) in before)
         {
-            if (!after.ContainsKey(indicator) && count > 0)
+            if (!after.ContainsKey(indicator) && clauses.Count > 0)
             {
-                messages.Add(this.Describe(indicator, -count));
+                messages.Add(this.Describe(indicator, -clauses.Count));
             }
         }
         return messages;

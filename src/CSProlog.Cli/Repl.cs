@@ -59,7 +59,7 @@ internal sealed class Repl
         }
     }
 
-    public static bool IsComplete(string input) => input.TrimEnd().EndsWith('.');
+    public static bool IsComplete(string input) => PrologSession.IsComplete(input);
 
     // Reads input until it ends with a period. Gives null text at the end of input.
     // On a terminal, the line editor also gives a token that Ctrl+C cancels while the input runs.
@@ -72,16 +72,18 @@ internal sealed class Repl
             if (editor is not null)
             {
                 var (text, cancellation) = await editor.ReadAsync(promptText);
+
+                // Ctrl+D ends the CLI, even in the middle of an input over several lines.
                 if (text is null)
                 {
-                    return (buffer.Length > 0 ? buffer.ToString() : null, default);
+                    return (null, default);
                 }
                 if (buffer.Length == 0 && string.IsNullOrWhiteSpace(text))
                 {
                     continue;
                 }
                 buffer.Append(text).Append('\n');
-                if (IsComplete(text))
+                if (IsComplete(buffer.ToString()))
                 {
                     return (buffer.ToString(), cancellation);
                 }
@@ -97,7 +99,7 @@ internal sealed class Repl
                 continue;
             }
             buffer.Append(line).Append('\n');
-            if (IsComplete(line))
+            if (IsComplete(buffer.ToString()))
             {
                 return (buffer.ToString(), default);
             }
@@ -156,7 +158,7 @@ internal sealed class Repl
         }
         while (true)
         {
-            if (KeyCommands.ToNextAnswer(Console.ReadKey(intercept: true)) is { } next)
+            if (KeyCommands.ToNextAnswer(this.ReadKey()) is { } next)
             {
                 return next;
             }
@@ -175,7 +177,7 @@ internal sealed class Repl
         Console.Write(line + " ? ");
         while (true)
         {
-            if (KeyCommands.ToTraceAction(Console.ReadKey(intercept: true)) is { } chosen)
+            if (KeyCommands.ToTraceAction(this.ReadKey()) is { } chosen)
             {
                 Console.WriteLine(chosen switch
                 {
@@ -189,6 +191,10 @@ internal sealed class Repl
             Console.Write("\n   Enter or c: creep, s: skip, l: leap, a: abort ? ");
         }
     }
+
+    // Ctrl+C cancels the running query while the CLI waits for a key.
+    private ConsoleKeyInfo ReadKey()
+        => KeyCommands.ReadKey(static () => Console.KeyAvailable, static () => Console.ReadKey(intercept: true), this.runningQuery?.Token ?? CancellationToken.None);
 
     // Shows a Prolog error and goes on. halt/0 and halt/1 still end the session.
     private void Guard(Action action)

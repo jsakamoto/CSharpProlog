@@ -117,5 +117,21 @@ public class AtomTextTest
         Error(C("number_codes", n, Codes("12a"))).IsError(C("syntax_error", A("illegal_number")));
         Error(C("number_codes", n, new Var("L"))).IsError(A("instantiation_error"));
         Error(C("number_codes", A("a"), x)).IsError(C("type_error", A("number"), A("a")));
+        Error(C("number_codes", A("foo"), Codes("1"))).IsError(C("type_error", A("number"), A("foo")));
+        Error(C("number_chars", A("foo"), L(A("1")))).IsError(C("type_error", A("number"), A("foo")));
+        new PrologEngine().Solve(C("number_chars", I(12), L(A("1"), A("2")))).Count().Is(1);
+    }
+
+    // A length or a position that does not fit in an int has no answer. It is not an error about arities.
+    [Test]
+    public void CountsLargerThanAnInt()
+    {
+        var engine = new PrologEngine();
+        var large = new Integer(new System.Numerics.BigInteger(int.MaxValue) + 1);
+        var (l, a, s) = (new Var("L"), new Var("A"), new Var("S"));
+        engine.Solve(C("atom_length", A("a"), large)).Count().Is(0);
+        engine.Solve(C("sub_atom", A("abc"), large, l, a, s)).Count().Is(0);
+        engine.Solve(C("sub_atom", A("abc"), I(0), large, a, s)).Count().Is(0);
+        engine.Solve(C("sub_atom", A("abc"), new Var("B"), l, large, s)).Count().Is(0);
     }
 }

@@ -50,9 +50,12 @@ internal sealed class AlternativeChoicePoint(int mark, Goal? continuation) : Cho
 /// <summary>
 /// A running <c>catch/3</c>. Backtracking into it just fails.
 /// </summary>
-internal sealed class CatchChoicePoint(int mark, Goal? continuation, Term catcher, Term recovery)
+internal sealed class CatchChoicePoint(int mark, Goal? continuation, Term catcher, Term recovery, int depth)
     : ChoicePoint(mark, continuation)
 {
+    // The depth of the catch/3 call, which the recovery goal also has.
+    public int Depth { get; } = depth;
+
     public Term Catcher { get; } = catcher;
 
     public Term Recovery { get; } = recovery;

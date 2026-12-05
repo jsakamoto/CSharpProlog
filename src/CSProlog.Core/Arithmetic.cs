@@ -81,7 +81,15 @@ internal static class Arithmetic
     {
         if (y.Sign >= 0)
         {
-            return BigInteger.Pow(x, (int)BigInteger.Min(y, int.MaxValue));
+            if (x.IsZero || x.IsOne)
+            {
+                return y.IsZero ? BigInteger.One : x;
+            }
+            if (x == BigInteger.MinusOne)
+            {
+                return y.IsEven ? BigInteger.One : BigInteger.MinusOne;
+            }
+            return y <= int.MaxValue ? BigInteger.Pow(x, (int)y) : throw PrologErrors.ResourceError("memory");
         }
 
         // A negative exponent gives an integer only for 1 and -1.

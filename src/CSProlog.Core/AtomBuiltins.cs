@@ -33,7 +33,7 @@ internal static class AtomBuiltins
         var length = context.Resolve(arguments[1]);
         if (length is not Var)
         {
-            TermBuiltins.RequireNonNegativeInteger(context, length);
+            TermBuiltins.RequireNonNegative(context, length);
         }
         return context.Unify(length, new Integer(Runes(atom.Name).Length));
     }
@@ -59,10 +59,15 @@ internal static class AtomBuiltins
     private static IEnumerable<bool> SubAtom(PredicateContext context, IReadOnlyList<Term> arguments)
     {
         var runes = Runes(RequireAtom(context, arguments[0]).Name);
-        var before = OptionalNonNegativeInteger(context, arguments[1]);
-        var length = OptionalNonNegativeInteger(context, arguments[2]);
-        var after = OptionalNonNegativeInteger(context, arguments[3]);
+        var bounds = new[] { arguments[1], arguments[2], arguments[3] }.Select(argument => OptionalNonNegative(context, argument)).ToArray();
         var sub = OptionalAtom(context, arguments[4]);
+
+        // A position or a length past the end of the atom has no answer. It may not fit in an int.
+        if (bounds.Any(bound => bound > runes.Length))
+        {
+            yield break;
+        }
+        var (before, length, after) = ((int?)bounds[0], (int?)bounds[1], (int?)bounds[2]);
 
         if (sub is not null)
         {
@@ -117,6 +122,10 @@ internal static class AtomBuiltins
 
     private static bool NumberText(PredicateContext context, IReadOnlyList<Term> arguments, TextKind kind)
     {
+        if (context.Resolve(arguments[0]) is not (Var or Integer) and var notNumber)
+        {
+            throw PrologErrors.TypeError("number", context.ResolveDeep(notNumber));
+        }
         var shape = ListShape.Of(context, arguments[1]);
         if (shape.IsProper && shape.Items.All(item => context.Resolve(item) is not Var))
         {
@@ -213,8 +222,8 @@ internal static class AtomBuiltins
         var other => throw PrologErrors.TypeError("atom", context.ResolveDeep(other)),
     };
 
-    private static int? OptionalNonNegativeInteger(PredicateContext context, Term term)
-        => context.Resolve(term) is Var ? null : TermBuiltins.RequireNonNegativeInteger(context, term);
+    private static BigInteger? OptionalNonNegative(PredicateContext context, Term term)
+        => context.Resolve(term) is Var ? null : TermBuiltins.RequireNonNegative(context, term);
 
     private static Rune[] Runes(string text) => [.. text.EnumerateRunes()];
 

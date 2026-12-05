@@ -103,3 +103,20 @@ public class TypeAndCompareTest
             .IsError(C("domain_error", A("order"), A("foo")));
     }
 }
+
+public class VariableOrderTest
+{
+    // Without this, comparing new variables in a failure-driven loop would grow the table for the whole query.
+    [Test]
+    public void Backtracking_ForgetsTheOrderOfVariablesComparedAfterTheChoicePoint()
+    {
+        var bindings = new Bindings(new PrologEngine());
+        var (x, y, z) = (new Var("X"), new Var("Y"), new Var("Z"));
+        bindings.GetVariableOrder(x).Is(0);
+        var mark = bindings.Mark;
+        bindings.GetVariableOrder(y).Is(1);
+        bindings.UndoTo(mark);
+        bindings.GetVariableOrder(z).Is(1);
+        bindings.GetVariableOrder(x).Is(0);
+    }
+}

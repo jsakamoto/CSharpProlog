@@ -107,6 +107,44 @@ public class TraceTest
     }
 
     [Test]
+    public void Skip_EndsWhenAnExceptionLeavesTheSkippedCall()
+    {
+        var engine = CreateEngine();
+        engine.AddClause(Rule(A("boom"), C("throw", A("oops"))));
+        engine.AddClause(Rule(A("after"), A("q")));
+        var events = Record(engine, e => e.Port == TracePort.Call && e.Goal is Atom { Name: "boom" } ? TraceAction.Skip : TraceAction.Continue);
+        TraceOn(engine);
+        events.Clear();
+        engine.Solve(C("catch", A("boom"), A("oops"), A("after"))).First();
+        events.Is("Call 1 boom", "Call 1 after", "Call 2 q", "Exit 2 q", "Exit 1 after");
+    }
+
+    [Test]
+    public void Cancellation_StopsWaitingForTheTracer()
+    {
+        var engine = CreateEngine();
+        engine.Tracer = _ => new ValueTask<TraceAction>(new TaskCompletionSource<TraceAction>().Task);
+        TraceOn(engine);
+        using var source = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        Assert.Catch<OperationCanceledException>(() => engine.Solve(A("p"), source.Token).ToList());
+    }
+
+    [Test]
+    public async Task Cancellation_StopsWaitingForTheTracer_Async()
+    {
+        var engine = CreateEngine();
+        engine.Tracer = _ => new ValueTask<TraceAction>(new TaskCompletionSource<TraceAction>().Task);
+        TraceOn(engine);
+        using var source = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        await Assert.CatchAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var _ in engine.SolveAsync(A("p"), source.Token))
+            {
+            }
+        });
+    }
+
+    [Test]
     public void Abort_StopsTheQuery()
     {
         var engine = CreateEngine();

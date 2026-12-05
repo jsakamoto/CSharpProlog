@@ -71,6 +71,17 @@ public class TextQueryTest
         engine.Solve("current_op(200, xfy, Op).").Select(s => s["Op"].ToString()).Contains("^").IsTrue();
     }
 
+    [TestCase("current_op(1201, xfx, foo).", "domain_error(operator_priority, 1201)")]
+    [TestCase("current_op(-1, xfx, foo).", "domain_error(operator_priority, -1)")]
+    [TestCase("current_op(a, xfx, foo).", "domain_error(operator_priority, a)")]
+    [TestCase("current_op(P, abc, foo).", "domain_error(operator_specifier, abc)")]
+    [TestCase("current_op(P, 1, foo).", "domain_error(operator_specifier, 1)")]
+    [TestCase("current_op(P, T, 1).", "type_error(atom, 1)")]
+    public void CurrentOp_Errors(string query, string formal)
+    {
+        ErrorFormal(new PrologEngine(), query).Is(formal);
+    }
+
     private static string ErrorFormal(PrologEngine engine, string query)
     {
         var exception = Assert.Throws<PrologException>(() => engine.Solve(query).ToList())!;

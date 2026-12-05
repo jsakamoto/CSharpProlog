@@ -177,7 +177,7 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
             this.Emit("(");
         }
         var (left, right) = definition.ArgumentPriorities;
-        this.Write(compound.ArgumentSpan[0], left);
+        this.WriteOperand(compound.ArgumentSpan[0], left);
         if (compound.Name == ",")
         {
             this.builder.Append(',');
@@ -190,7 +190,7 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
         {
             this.Emit(this.AtomText(compound.Name));
         }
-        this.Write(compound.ArgumentSpan[1], right);
+        this.WriteOperand(compound.ArgumentSpan[1], right);
         if (open)
         {
             this.Emit(")");
@@ -219,6 +219,19 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
 
     private bool IsOperatorAtom(Term term) => term is Atom atom && operators.IsOperator(atom.Name);
 
+    // An operator atom next to an operator gets parentheses. Without them, "(-)+a" would be written "- +a" and read as -(+(a)).
+    private void WriteOperand(Term operand, int maxPriority)
+    {
+        if (this.IsOperatorAtom(operand))
+        {
+            this.Emit("(");
+            this.Emit(this.AtomText(((Atom)operand).Name));
+            this.Emit(")");
+            return;
+        }
+        this.Write(operand, maxPriority);
+    }
+
     private void WritePostfix(Compound compound, OperatorDefinition definition, int maxPriority)
     {
         var open = definition.Priority > maxPriority;
@@ -226,7 +239,7 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
         {
             this.Emit("(");
         }
-        this.Write(compound.ArgumentSpan[0], definition.ArgumentPriorities.Left);
+        this.WriteOperand(compound.ArgumentSpan[0], definition.ArgumentPriorities.Left);
         this.Emit(this.AtomText(compound.Name));
         if (open)
         {
