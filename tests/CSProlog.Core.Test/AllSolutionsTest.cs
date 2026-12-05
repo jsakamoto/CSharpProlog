@@ -90,6 +90,21 @@ public class AllSolutionsTest
             (I(5), L(A("tom"))));
     }
 
+    // Witnesses that are variants, such as f(_A) and f(_B), make one group. f(_C, _C) and f(_D, _E) are not variants.
+    [Test]
+    public void Bagof_GroupsVariantWitnesses()
+    {
+        var engine = new PrologEngine();
+        var (a, b, c, d, e) = (new Var("A"), new Var("B"), new Var("C"), new Var("D"), new Var("E"));
+        engine.AddClause(C("p", C("f", a), I(1)));
+        engine.AddClause(C("p", A("g"), I(2)));
+        engine.AddClause(C("p", C("f", b), I(3)));
+        engine.AddClause(C("p", C("h", c, c), I(4)));
+        engine.AddClause(C("p", C("h", d, e), I(5)));
+        var (w, x, l) = (new Var("W"), new Var("X"), new Var("L"));
+        engine.Solve(C("bagof", x, C("p", w, x), l)).Select(s => s[l]).Is(L(I(1), I(3)), L(I(2)), L(I(4)), L(I(5)));
+    }
+
     [Test]
     public void Bagof_WithExistentialVariable()
     {

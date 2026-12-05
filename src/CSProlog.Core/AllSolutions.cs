@@ -34,11 +34,23 @@ internal static class AllSolutions
             pairs = [.. pairs.OrderBy(pair => pair.Witness, comparer)];
         }
 
-        while (pairs.Count > 0)
+        // Groups by a key that is the same for variants, in the order in which each group first appears.
+        var groups = new Dictionary<string, List<(Term Witness, Term Template)>>();
+        var order = new List<List<(Term Witness, Term Template)>>();
+        foreach (var pair in pairs)
         {
-            var first = pairs[0].Witness;
-            var group = pairs.Where(pair => TermSorting.IsVariant(context, pair.Witness, first)).ToList();
-            pairs = [.. pairs.Where(pair => !TermSorting.IsVariant(context, pair.Witness, first))];
+            var key = TermSorting.VariantKey(context, pair.Witness);
+            if (!groups.TryGetValue(key, out var members))
+            {
+                members = [];
+                groups.Add(key, members);
+                order.Add(members);
+            }
+            members.Add(pair);
+        }
+
+        foreach (var group in order)
+        {
             var bag = group.Select(pair => pair.Template);
             if (isSet)
             {

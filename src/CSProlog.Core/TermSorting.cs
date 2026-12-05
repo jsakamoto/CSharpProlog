@@ -1,64 +1,69 @@
+using System.Globalization;
+using System.Text;
+
 namespace CSProlog;
 
 /// <summary>
-/// Sorts terms in the standard order, and checks whether two terms are variants.
+/// Sorts terms in the standard order, and makes keys that tell which terms are variants.
 /// </summary>
 internal static class TermSorting
 {
-    // A stable sort. With "unique", terms that are identical in the standard order are kept once.
+    // With "unique", terms that are identical in the standard order are kept once.
+    // Terms that compare as equal are identical, so an unstable sort gives the same result as a stable one.
     public static List<Term> Sort(PredicateContext context, IEnumerable<Term> terms, bool unique)
     {
-        var sorted = terms.Order(Comparer<Term>.Create(context.Compare)).ToList();
-        if (unique)
+        var sorted = terms.ToList();
+        sorted.Sort(context.Compare);
+        if (unique && sorted.Count > 1)
         {
-            sorted = [.. sorted.Where((term, i) => i == 0 || context.Compare(sorted[i - 1], term) != 0)];
+            var kept = 1;
+            for (var i = 1; i < sorted.Count; i++)
+            {
+                if (context.Compare(sorted[kept - 1], sorted[i]) != 0)
+                {
+                    sorted[kept++] = sorted[i];
+                }
+            }
+            sorted.RemoveRange(kept, sorted.Count - kept);
         }
         return sorted;
     }
 
-    // Two terms are variants when they are the same except for a one-to-one renaming of variables.
-    public static bool IsVariant(PredicateContext context, Term left, Term right)
+    // A text that is the same for two terms exactly when they are variants. Variables are numbered by their first appearance,
+    // and names carry their length, so that no two different terms give the same text.
+    public static string VariantKey(PredicateContext context, Term term)
     {
-        var leftToRight = new Dictionary<Var, Var>(ReferenceEqualityComparer.Instance);
-        var rightToLeft = new Dictionary<Var, Var>(ReferenceEqualityComparer.Instance);
-        var pending = new Stack<(Term Left, Term Right)>();
-        pending.Push((left, right));
-        while (pending.TryPop(out var pair))
+        var key = new StringBuilder();
+        var numbers = new Dictionary<Var, int>(ReferenceEqualityComparer.Instance);
+        var pending = new Stack<Term>();
+        pending.Push(term);
+        while (pending.TryPop(out var current))
         {
-            var a = context.Resolve(pair.Left);
-            var b = context.Resolve(pair.Right);
-            switch (a, b)
+            switch (context.Resolve(current))
             {
-                case (Var variableA, Var variableB):
-                    if (!leftToRight.TryAdd(variableA, variableB) && !ReferenceEquals(leftToRight[variableA], variableB))
+                case Var variable:
+                    if (!numbers.TryGetValue(variable, out var number))
                     {
-                        return false;
+                        number = numbers.Count;
+                        numbers.Add(variable, number);
                     }
-                    if (!rightToLeft.TryAdd(variableB, variableA) && !ReferenceEquals(rightToLeft[variableB], variableA))
-                    {
-                        return false;
-                    }
+                    key.Append('V').Append(number).Append(';');
                     break;
-                case (Compound compoundA, Compound compoundB):
-                    if (compoundA.Name != compoundB.Name || compoundA.ArgumentSpan.Length != compoundB.ArgumentSpan.Length)
-                    {
-                        return false;
-                    }
-                    for (var i = 0; i < compoundA.ArgumentSpan.Length; i++)
-                    {
-                        pending.Push((compoundA.ArgumentSpan[i], compoundB.ArgumentSpan[i]));
-                    }
+                case Integer integer:
+                    key.Append('I').Append(integer.Value.ToString(CultureInfo.InvariantCulture)).Append(';');
                     break;
-                case (Var, _) or (_, Var) or (Compound, _) or (_, Compound):
-                    return false;
-                default:
-                    if (!a.Equals(b))
+                case Atom atom:
+                    key.Append('A').Append(atom.Name.Length).Append(':').Append(atom.Name);
+                    break;
+                case Compound compound:
+                    key.Append('C').Append(compound.ArgumentSpan.Length).Append('/').Append(compound.Name.Length).Append(':').Append(compound.Name);
+                    for (var i = compound.ArgumentSpan.Length - 1; i >= 0; i--)
                     {
-                        return false;
+                        pending.Push(compound.ArgumentSpan[i]);
                     }
                     break;
             }
         }
-        return true;
+        return key.ToString();
     }
 }
