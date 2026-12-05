@@ -441,7 +441,28 @@ How it works now.
 
 ## Open questions
 
-None at the moment.
+### Stream input and output (2026-12-04, not decided)
+
+Today no predicate of the core or parser package reads or writes a file. Only the CLI has `consult/1` and `[File]`. Output goes only to the writer that the host sets with `SetOutput`. `open/3`, `close/1`, `read/1`, `read_term/2`, `get_char/1`, and `peek_char/1` are not implemented.
+
+The idea is to add ISO stream input and output. It is not decided whether to do it.
+
+- **Files in Blazor WebAssembly.** `File.Open` and the other .NET file APIs work there too, on the in-memory file system of emscripten (MEMFS). So the same C# code works in the CLI and in the browser. The files are lost when the page reloads, so files have little use in the playground.
+- **The streams matter more than files.** With streams, Prolog code can use `current_output/1` and `set_output/1`, and the writer given to `SetOutput` can become `user_output`. `read/1` can read terms from `user_input`, so a program can ask the user for input in the CLI. Output to a string, such as `with_output_to/2` and `format/2`, can be built on the same layer later.
+- **Opening files should be allowed only by the host.** A server app that runs Prolog code written by its users must not let that code read and write files by default. The host should turn file access on, as the CLI does. This matches why `consult/1` is only in the CLI today.
+- **Another idea is a separate package for files.** The predicates that open files, such as `open/3` and `open/4`, go into their own package, such as `CSProlog.Files`. They exist only when the app references the package and registers them on the engine in its own code, as the CLI does with `CliBuiltins.Register`. This is safer than an option on the engine, because without the registration the predicates do not exist at all. `consult/1` of the CLI could move there, so that other hosts can use it too. The name `CSProlog.IO` was also thought of, but it sounds like it holds all input and output, such as `write/1`.
+- **Even then, the stream layer stays in the parser package.** `user_input`, `user_output`, `current_output/1`, `set_output/1`, `read/1`, and `close/1` touch no file, so they are safe in any host. `write/1` is in the parser package and must write to the stream chosen by `set_output/1`, so streams must be managed in the same package. `read/1` needs `PrologReader`, which is there too.
+
+Questions to settle before starting.
+
+- How a stream is shown as a term. A compound such as `'$stream'(1)`, or a new kind of term next to `Atom`, `Integer`, `Var`, and `Compound`.
+- Where it goes. `read/1` needs the reader of Prolog text, so the parser package looks natural.
+- How the host allows opening files. An option on the engine, or a separate package that the app registers.
+- With a separate package, how it adds an opened file to the streams of the parser package. Through internal APIs with `InternalsVisibleTo`, as today, or through a public API for extensions.
+- With a separate package, whether the `CSProlog` meta package includes it. Including it is still safe, because nothing is added without the registration, but it adds a dependency to apps that use no files.
+- Details such as the text encoding, line endings, and the end of a file.
+
+A suggested order, if it is done. First `user_input`, `user_output`, and `read/1`. Then the predicates that open files.
 
 ## Known limitations
 
