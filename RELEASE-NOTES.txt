@@ -5,3 +5,4 @@ v.7.0.0
 - Feature: Added SolveAsync, which gives control back to the caller during a long query, so that the UI keeps working in Blazor WebAssembly.
 - Feature: Added cancellation of a running query with a CancellationToken.
 - Feature: Added the occurs check, which can be turned on and off from C# or with set_prolog_flag/2.
+- Feature: Added the csprolog command line tool (the CSProlog.Cli package), an interactive Prolog console that can also consult Prolog files.

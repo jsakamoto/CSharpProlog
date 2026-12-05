@@ -348,14 +348,58 @@ The user chooses whether unification does the occurs check, because it costs spe
 - The playground can turn it on to be safe from cyclic terms.
 - The SWI-Prolog value `error`, which throws an error instead of failing, can be added later without a breaking change.
 
+### Playground input (2026-12-04)
+
+By default, the playground passes what the user types to `Consult`. Input that starts with `?- ` is a query instead.
+
+- The playground page itself checks for `?- ` and passes the query to `Solve(string)`, so that it can show answers such as `X = 1` and the next solutions. `Consult` alone would run `?- Goal.` once as a directive and show no answers.
+- After consulting, the playground shows what was added, such as "Added 1 clause to member/2". Without it, a query typed without `?- ` would silently become a clause, and could even replace a library predicate such as `member/2`.
+- This differs from the usual Prolog top level, where every input is a query. It suits the playground, which has no files to consult.
+
+### Shared interaction project (2026-12-04)
+
+The logic that the CLI and the playground share is in a project named `CSProlog.Interaction`. It decides whether input is a clause to add or a query, makes the messages about added clauses, and shows the answers one by one with the choice to go to the next one.
+
+- It is not in the parser package. The parser package reads and writes Prolog text, and people who only embed Prolog in their own apps do not need the interaction logic.
+- It is a project in this repository, not a published NuGet package (`IsPackable` is `false`). The CLI and the playground use it by project reference. The .NET tool package of the CLI includes its assembly, and the published playground app includes it too. So the playground app must also be in this repository.
+- It can be published on NuGet later, if other people want to build their own consoles or playgrounds with it. That is not a breaking change.
+
+### The CLI in detail (2026-12-04)
+
+- **Package ID and command name.** The package ID is `CSProlog.Cli`, and the command name is `csprolog`. `dnx CSProlog.Cli` runs it without installing. NuGet IDs ignore case, so `dnx csprolog.cli` also works. The ID `csprolog` cannot be used, because it would clash with the `CSProlog` meta package.
+- **Top level.** It works like the SWI-Prolog top level. The prompt is `?- `, a query can span several lines until it ends with a period, each answer is shown like `X = 1`, `;` (one key) shows the next answer and Enter stops, `false.` means no answer, an exception is shown as an error, and `halt.` or the end of input ends it.
+- **Input mode.** `--input-mode consult` makes the CLI work like the playground. Input is consulted, and input that starts with `?- ` is a query. The prompt is `|: ` in this mode, and the CLI shows what was added. `--input-mode query` (the default) treats all input as queries.
+- **Files.** `consult/1` and `[file].` read files. They are defined only in the CLI, because the core and parser packages do not depend on the file system.
+- **Startup options.** At first, only files to consult, `--input-mode`, `--help`, and `--version`. `--addin` comes with the first add-in package.
+- **Redirected input.** When the input is not a terminal, the CLI shows no prompt, waits for no key, and shows all answers of each query.
+- **History file.** `~/.csprolog/history`.
+- **Projects and tests.** `src/CSProlog.Cli` for the CLI and `src/CSProlog.Interaction` for the shared logic, with tests in `tests/CSProlog.Cli.Test` (which start the CLI with XProcess) and `tests/CSProlog.Interaction.Test`.
+
+### CLI details decided while building it (2026-12-04)
+
+These were decided by Claude while implementing the CLI, without stopping to ask.
+
+- **Shared API.** `PrologSession` in `CSProlog.Interaction` has `InputMode`, `Classify(string)` (query or text to consult, without the `?- ` prefix), and `Consult(string)`. `Consult` returns a `ConsultResult` with the messages about added and removed clauses, such as `Added 1 clause to human/1.`, and the Prolog error if one happened. Clauses read before an error stay added, so the messages tell about them too.
+- **Answers with redirected input.** Each answer is printed as `X = 1 ;`, and `false.` comes after the last one, as when you press `;` until the end in SWI-Prolog.
+- **Errors.** A syntax error is shown as `ERROR: syntax error: Description (line L, column C)`. Other errors are shown as `ERROR: ` and the error term, such as `ERROR: error(existence_error(procedure,foo/0),_G1)`.
+- **`halt/0` and `halt/1`.** They throw a C# exception that is not a Prolog error, so `catch/3` does not catch them. The exit code of the CLI is the argument of `halt/1`.
+- **`[File]`.** It works because the CLI defines the predicate `./2`, which consults each file in the list. A file name without an extension also tries `.pl`.
+- **Ctrl+C.** It stops a running query and shows `% Execution aborted`. At the prompt, PrettyPrompt handles it.
+- **Line editing.** On a terminal, the CLI reads input with PrettyPrompt (see "Line editing with PrettyPrompt"). With redirected input, it reads lines with `Console.ReadLine`.
+- **`dnx` and options.** `dnx` itself has options such as `--version` and `--help`, so `dnx CSProlog.Cli --version` runs the option of `dnx`. `dnx CSProlog.Cli -- --version` passes it to the CLI. This was checked with the local package.
+
+### Line editing with PrettyPrompt (2026-12-04)
+
+The CLI uses [PrettyPrompt](https://www.nuget.org/packages/PrettyPrompt/) for line editing and the command history on a terminal.
+
+- It was chosen because it is maintained (version 7.0.0 was released in November 2026), it has the same license as this project (MPL-2.0), and it supports history, input over several lines, and Ctrl+C.
+- The history is saved to `~/.csprolog/history`.
+- Enter inserts a new line until the input ends with a period, so a query over several lines is one entry in the history. Ctrl+D ends the CLI. Ctrl+C at the prompt clears the input, and Ctrl+C while a query runs stops it.
+- Other candidates were UglyPrompt, InteractiveReadLine, ReadLine (not updated since 2018), and RadLine (still a preview, with no new features accepted).
+
 ## Open questions
 
-The CLI questions below are put off until the work on the CLI starts. Decide them at that point.
-
-- **Line editing and command history.** Whether to use a library or write our own, where to save the history file, and how to behave when the input is redirected (not a terminal).
-- **Top-level behavior.** Which features of a usual Prolog top level to have at first, such as the `?- ` prompt, queries over several lines, `;` for the next solution, consulting files, and `halt.`.
-- **Startup options.** Which options to have at first, such as files to consult and add-in packages.
-- **Package ID and command name.** The NuGet package ID of the tool (which `dnx` uses) and the command name. These are hard to change after the first release.
+None at the moment.
 
 ## Known limitations
 

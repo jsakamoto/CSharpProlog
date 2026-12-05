@@ -1,0 +1,80 @@
+namespace CSProlog.Interaction.Test;
+
+public class PrologSessionTest
+{
+    [Test]
+    public void Classify_QueryMode()
+    {
+        var session = new PrologSession(new PrologEngine());
+        session.InputMode.Is(InputMode.Query);
+        session.Classify("human(X).").Is(new SessionInput(true, "human(X)."));
+        session.Classify("?- human(X).").Is(new SessionInput(true, " human(X)."));
+        session.Classify("  ?-human(X).").Is(new SessionInput(true, "human(X)."));
+    }
+
+    [Test]
+    public void Classify_ConsultMode()
+    {
+        var session = new PrologSession(new PrologEngine()) { InputMode = InputMode.Consult };
+        session.Classify("human(socrates).").Is(new SessionInput(false, "human(socrates)."));
+        session.Classify("?- human(X).").Is(new SessionInput(true, " human(X)."));
+        session.Classify(":- dynamic(p/1).").Is(new SessionInput(false, ":- dynamic(p/1)."));
+    }
+
+    [Test]
+    public void Consult_DescribesAddedClauses()
+    {
+        var session = new PrologSession(new PrologEngine());
+        session.Consult("human(socrates).").Messages.Is("Added 1 clause to human/1.");
+        session.Consult("human(plato). human(aristotle). mortal(X) :- human(X).")
+            .Messages.Is("Added 2 clauses to human/1.", "Added 1 clause to mortal/1.");
+        session.Consult("'hello world'(x).").Messages.Is("Added 1 clause to 'hello world'/1.");
+    }
+
+    [Test]
+    public void Consult_DescribesRemovedClauses()
+    {
+        var session = new PrologSession(new PrologEngine());
+        session.Consult("p(1). p(2).");
+        session.Consult(":- retract(p(1)).").Messages.Is("Removed 1 clause from p/1.");
+    }
+
+    [Test]
+    public void Consult_DirectiveOnly_GivesNoMessage()
+    {
+        var session = new PrologSession(new PrologEngine());
+        session.Consult(":- true.").Messages.Count.Is(0);
+    }
+
+    [Test]
+    public void Consult_ReplacingALibraryPredicate_IsDescribed()
+    {
+        var session = new PrologSession(new PrologEngine());
+        session.Consult("member(x, y).").Messages.Is("Added 1 clause to member/2.");
+    }
+
+    [Test]
+    public void Engine_IsTheGivenOne()
+    {
+        var engine = new PrologEngine();
+        new PrologSession(engine).Engine.IsSameReferenceAs(engine);
+    }
+}
+
+public class ConsultErrorTest
+{
+    [Test]
+    public void Consult_SyntaxError_KeepsMessagesOfClausesReadBefore()
+    {
+        var session = new PrologSession(new PrologEngine());
+        var result = session.Consult("p(1).\np(2");
+        result.Messages.Is("Added 1 clause to p/1.");
+        result.Error.IsInstanceOf<PrologSyntaxException>().Line.Is(2);
+    }
+
+    [Test]
+    public void Consult_NoError()
+    {
+        new PrologSession(new PrologEngine()).Consult("p(1).").Error.IsNull();
+    }
+}

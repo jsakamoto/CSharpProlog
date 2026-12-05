@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared by the CLI and the playground. Not published on NuGet. -->
+  <PropertyGroup>
+    <RootNamespace>CSProlog</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CSProlog.Interaction.Test" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CSProlog.Syntax\CSProlog.Syntax.csproj" />
+  </ItemGroup>
+
+</Project>

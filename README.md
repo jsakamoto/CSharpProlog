@@ -20,6 +20,7 @@ The same is true for the `CSProlog` package on NuGet. Version 7 and later of the
 - Queries that can be cancelled with a `CancellationToken`.
 - `SolveAsync`, which gives control back to the caller from time to time. On a single thread, such as in Blazor WebAssembly, the UI keeps working during a long query.
 - Integers of any size.
+- A command line tool, `csprolog`, with an interactive Prolog console.
 
 ## Packages
 
@@ -28,6 +29,7 @@ The same is true for the `CSProlog` package on NuGet. Version 7 and later of the
 | [`CSProlog`](https://www.nuget.org/packages/CSProlog/) | A package that brings in both `CSProlog.Core` and `CSProlog.Syntax`. Start with this one. |
 | [`CSProlog.Core`](https://www.nuget.org/packages/CSProlog.Core/) | The engine, the term types, and the builtin predicates. |
 | [`CSProlog.Syntax`](https://www.nuget.org/packages/CSProlog.Syntax/) | Reading and writing Prolog text, `Consult`, and queries written as text. |
+| [`CSProlog.Cli`](https://www.nuget.org/packages/CSProlog.Cli/) | The `csprolog` command line tool (a .NET tool). See [Command line tool](#command-line-tool). |
 
 If you build terms only in C# and never read Prolog text, `CSProlog.Core` alone is enough.
 
@@ -82,6 +84,36 @@ await foreach (var solution in engine.SolveAsync("between(1, 3, X)."))
     Console.WriteLine(solution); // X = 1, X = 2, X = 3
 }
 ```
+
+## Command line tool
+
+`CSProlog.Cli` is a .NET tool with an interactive Prolog console, like the top level of other Prolog systems. Run it without installing it.
+
+```shell
+dnx CSProlog.Cli
+```
+
+Or install it, and run the `csprolog` command.
+
+```shell
+dotnet tool install -g CSProlog.Cli
+csprolog
+```
+
+Type a query that ends with a period. After each answer, press `;` for the next answer, or Enter to stop.
+
+```
+?- member(X, [a, b]).
+X = a ;
+X = b ;
+false.
+```
+
+- Files given on the command line are consulted first, such as `csprolog family.pl`. In the console, `consult(family).` and `[family].` consult a file too.
+- With `--input-mode consult`, the console adds what you type to the database, and shows what was added. Input that starts with `?- ` is still a query.
+- The arrow keys bring back earlier input. The history is saved in `~/.csprolog/history`.
+- Ctrl+C stops a running query. `halt.` ends the console.
+- `dnx` itself also has options such as `--version` and `--help`. To pass them to the tool, put `--` before them, such as `dnx CSProlog.Cli -- --version`.
 
 ## Building and testing
 

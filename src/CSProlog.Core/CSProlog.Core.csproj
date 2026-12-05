@@ -10,6 +10,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="CSProlog.Core.Test" />
     <InternalsVisibleTo Include="CSProlog.Syntax" />
+    <InternalsVisibleTo Include="CSProlog.Interaction" />
+    <InternalsVisibleTo Include="csprolog" />
   </ItemGroup>
 
 </Project>

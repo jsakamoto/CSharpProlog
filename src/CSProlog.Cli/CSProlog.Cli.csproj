@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CSProlog.Cli</RootNamespace>
+    <AssemblyName>csprolog</AssemblyName>
+    <PackageId>CSProlog.Cli</PackageId>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>csprolog</ToolCommandName>
+    <RollForward>Major</RollForward>
+    <PackageTags>prolog,interpreter,cli,repl</PackageTags>
+    <Description>The command line interface of C#Prolog (CSProlog), a Prolog interpreter written in C#. It is an interactive Prolog console that can also consult Prolog files.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PrettyPrompt" Version="7.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CSProlog.Interaction\CSProlog.Interaction.csproj" />
+  </ItemGroup>
+
+</Project>
