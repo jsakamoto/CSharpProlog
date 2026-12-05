@@ -29,15 +29,9 @@
 }
 
 .brand-mark {
-    display: inline-grid;
-    place-items: center;
     width: 2rem;
     height: 2rem;
     border-radius: .4rem;
-    background: var(--gradient);
-    color: #ffffff;
-    font-family: var(--font-mono);
-    font-size: .95rem;
 }
 
 .main-nav {

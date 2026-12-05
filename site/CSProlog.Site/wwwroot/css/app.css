@@ -37,17 +37,17 @@
 
     --bg: light-dark(#fafafa, #1f1f1f);
     --bg-2: light-dark(#ffffff, #292929);
-    --bg-code: light-dark(#f4f2fb, #252526);
+    --bg-code: light-dark(#f7f2f8, #252526);
     --text: light-dark(#141414, #f5f5f5);
     --muted: light-dark(#5a5a5a, #b8b8b8);
     --border: light-dark(rgb(0 0 0 / 12%), rgb(255 255 255 / 16%));
-    --primary: light-dark(#512bd4, #ac99ea);
-    --primary-hover: light-dark(#4122aa, #b9aaee);
-    --primary-active: light-dark(#311a7f, #cbbff2);
+    --primary: light-dark(#682a7b, #cfa0de);
+    --primary-hover: light-dark(#571f69, #d9b3e5);
+    --primary-active: light-dark(#431851, #e4c8ec);
     --on-primary: light-dark(#ffffff, #141414);
-    --tint: light-dark(rgb(81 43 212 / 8%), rgb(172 153 234 / 14%));
-    --g1: light-dark(#512bd4, #9780e5);
-    --g2: light-dark(#d600aa, #e666cc);
+    --tint: light-dark(rgb(104 42 123 / 8%), rgb(207 160 222 / 14%));
+    --g1: light-dark(#682a7b, #c08ad3);
+    --g2: light-dark(#c9318a, #ec7fb8);
     --gradient: linear-gradient(128.87deg, var(--g1) 14.05%, var(--g2) 89.3%);
     --error: light-dark(#b3261e, #f2b8b5);
     --success: light-dark(#1b6e3a, #8fd6a5);
@@ -62,17 +62,17 @@
    The colors of code blocks are registered in code.css. */
 @property --bg { syntax: "<color>"; inherits: true; initial-value: #fafafa; }
 @property --bg-2 { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
-@property --bg-code { syntax: "<color>"; inherits: true; initial-value: #f4f2fb; }
+@property --bg-code { syntax: "<color>"; inherits: true; initial-value: #f7f2f8; }
 @property --text { syntax: "<color>"; inherits: true; initial-value: #141414; }
 @property --muted { syntax: "<color>"; inherits: true; initial-value: #5a5a5a; }
 @property --border { syntax: "<color>"; inherits: true; initial-value: rgb(0 0 0 / 12%); }
-@property --primary { syntax: "<color>"; inherits: true; initial-value: #512bd4; }
-@property --primary-hover { syntax: "<color>"; inherits: true; initial-value: #4122aa; }
-@property --primary-active { syntax: "<color>"; inherits: true; initial-value: #311a7f; }
+@property --primary { syntax: "<color>"; inherits: true; initial-value: #682a7b; }
+@property --primary-hover { syntax: "<color>"; inherits: true; initial-value: #571f69; }
+@property --primary-active { syntax: "<color>"; inherits: true; initial-value: #431851; }
 @property --on-primary { syntax: "<color>"; inherits: true; initial-value: #ffffff; }
-@property --tint { syntax: "<color>"; inherits: true; initial-value: rgb(81 43 212 / 8%); }
-@property --g1 { syntax: "<color>"; inherits: true; initial-value: #512bd4; }
-@property --g2 { syntax: "<color>"; inherits: true; initial-value: #d600aa; }
+@property --tint { syntax: "<color>"; inherits: true; initial-value: rgb(104 42 123 / 8%); }
+@property --g1 { syntax: "<color>"; inherits: true; initial-value: #682a7b; }
+@property --g2 { syntax: "<color>"; inherits: true; initial-value: #c9318a; }
 @property --error { syntax: "<color>"; inherits: true; initial-value: #b3261e; }
 @property --success { syntax: "<color>"; inherits: true; initial-value: #1b6e3a; }
 

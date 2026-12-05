@@ -31,6 +31,12 @@
     <ProjectReference Include="..\..\src\CSProlog.Interaction\CSProlog.Interaction.csproj" />
   </ItemGroup>
 
+  <!-- The site uses the icon of the NuGet packages, so that both have one source file.
+       ContentRoot and the same file name are needed, or the development server can't find the linked file. -->
+  <ItemGroup>
+    <Content Include="..\..\.assets\nupkg-icon.png" Link="wwwroot\nupkg-icon.png" ContentRoot="$(MSBuildThisFileDirectory)..\..\.assets\" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TypeScriptSourceMap>false</TypeScriptSourceMap>
   </PropertyGroup>

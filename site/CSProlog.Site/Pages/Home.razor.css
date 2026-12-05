@@ -5,17 +5,32 @@
         var(--bg);
 }
 
-.eyebrow {
-    margin-bottom: .75rem;
-    color: var(--primary);
-    font-weight: 700;
-    letter-spacing: .04em;
-    text-transform: uppercase;
-    font-size: .85rem;
+.hero-title {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1.25rem;
+}
+
+.hero-icon {
+    flex: none;
+    width: 6rem;
+    height: 6rem;
+    border-radius: 1.2rem;
 }
 
 .hero h1 {
+    margin: 0;
     font-size: 3.5rem;
+    line-height: 1.1;
+}
+
+.tagline {
+    margin: .25rem 0 0;
+    font-family: var(--font-heading);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.25;
 }
 
 .hero-buttons {
@@ -66,6 +81,16 @@
 @media (max-width: 900px) {
     .hero h1 {
         font-size: 2.5rem;
+    }
+
+    .tagline {
+        font-size: 1.25rem;
+    }
+
+    .hero-icon {
+        width: 4.5rem;
+        height: 4.5rem;
+        border-radius: .9rem;
     }
 
     .two-columns {
