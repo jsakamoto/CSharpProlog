@@ -31,7 +31,17 @@ A few more things about quoted atoms.
 two'.
 ```
 
-Other Prolog systems also let you write text in double quotes, such as `"hello"`. C#Prolog doesn't support that yet, so this tutorial uses quoted atoms and `atom_chars/2`.
+You can also write text in double quotes, such as `"hi"`. As the ISO standard says, C#Prolog reads it as a list of character codes by default. Codes are numbers, so they are hard to read. The directive `:- set_prolog_flag(double_quotes, chars).` makes the clauses and queries after it read double quotes as a list of characters instead.
+
+```prolog-run
+?- X = "hi".
+
+:- set_prolog_flag(double_quotes, chars).
+
+?- X = "hi".
+```
+
+A line that starts with `:-` is a **directive**. It runs a goal while the text is read. Other Prolog systems don't agree on what double quotes mean. For example, SWI-Prolog reads them as its own string type. So this tutorial uses quoted atoms and `atom_chars/2`, which work the same everywhere.
 
 ## Numbers and characters
 

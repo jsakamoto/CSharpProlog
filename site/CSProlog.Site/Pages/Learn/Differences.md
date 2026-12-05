@@ -11,7 +11,6 @@ Prolog has an ISO standard, and C#Prolog follows it in most places. But each Pro
 
 | Feature | What to use instead |
 | --- | --- |
-| Text in double quotes, such as `"hello"` | A quoted atom, `'hello'`, and `atom_chars/2` or `atom_codes/2` |
 | Text in back quotes, such as `` `hello` `` | A quoted atom |
 | `format/2` and `format/3` | `write/1`, `writeq/1`, `nl/0`, and `tab/1` |
 | `maplist/2` and its friends | A recursive predicate, or `findall/3` and `forall/2` |
@@ -38,6 +37,7 @@ double(X, Y) :- Y is X * 2.
 
 - **A query shows `true` and waits.** After an answer, C#Prolog always offers to look for the next one, even when there is none. Other systems often know that there are no more answers, and end the query at once.
 - **Library predicates can be replaced.** If you define `append/3` or `member/2` yourself, your version replaces the one of C#Prolog. Other builtin predicates, such as `length/2`, can't be redefined.
+- **Text in double quotes is a list of codes.** `"hi"` is `[104, 105]` by default, as the ISO standard says. Set the flag `double_quotes` to `chars` or `atom` to change it, as chapter 15 shows. SWI-Prolog reads double quotes as its own string type, which C#Prolog doesn't have.
 - **`/` always gives a float.** `X is 4 / 2` gives `2.0`, as the ISO standard says. Some systems give the integer `2` in this case.
 - **Error messages.** Errors are shown as the error term, such as `ERROR: error(instantiation_error,_G1)`.
 
