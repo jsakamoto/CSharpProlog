@@ -10,6 +10,19 @@ public class ListTest
 
     private static PrologException Error(Term query) => Assert.Throws<PrologException>(() => new PrologEngine().Solve(query).ToList())!;
 
+    // The elements of a proper list. Fails the test when the term is not a proper list.
+    private static List<Term> Items(Term list)
+    {
+        var items = new List<Term>();
+        while (list is Compound { Name: ".", Arguments.Count: 2 } cell)
+        {
+            items.Add(cell.Arguments[0]);
+            list = cell.Arguments[1];
+        }
+        list.Is(A("[]"));
+        return items;
+    }
+
     [Test]
     public void Append()
     {
@@ -20,7 +33,12 @@ public class ListTest
         engine.Solve(C("append", x, y, L(A("a"), A("b")))).Select(s => (s[x], s[y]))
             .Is((L(), L(A("a"), A("b"))), (L(A("a")), L(A("b"))), (L(A("a"), A("b")), L()));
         engine.Solve(C("append", x, y, A("foo"))).Select(s => (s[x], s[y])).Is((L(), A("foo")));
-        engine.Solve(C("append", x, L(A("z")), y)).Take(3).Select(s => s[y]).Last().IsInstanceOf<Compound>();
+        var third = engine.Solve(C("append", x, L(A("z")), y)).Take(3).Last();
+        var prefix = Items(third[x]);
+        prefix.Count.Is(2);
+        prefix.All(item => item is Var).IsTrue();
+        prefix[0].IsNotSameReferenceAs(prefix[1]);
+        Items(third[y]).Is(prefix[0], prefix[1], A("z"));
         engine.Solve(C("append", L(A("a")), L(A("b")), L(A("a"), A("c")))).Count().Is(0);
     }
 
@@ -52,8 +70,10 @@ public class ListTest
         var engine = new PrologEngine();
         var (n, l) = (new Var("N"), new Var("L"));
         One(C("length", L(A("a"), A("b")), n), n).Is(I(2));
-        var list = One(C("length", l, I(3)), l).IsInstanceOf<Compound>();
-        list.ToString().StartsWith('[').IsTrue();
+        var items = Items(One(C("length", l, I(3)), l));
+        items.Count.Is(3);
+        items.All(item => item is Var).IsTrue();
+        items.Distinct(ReferenceEqualityComparer.Instance).Count().Is(3);
         engine.Solve(C("length", l, n)).Take(3).Select(s => s[n]).Is(I(0), I(1), I(2));
         engine.Solve(C("length", C(".", A("a"), l), I(1))).Single()[l].Is(L());
         engine.Solve(C("length", C(".", A("a"), l), I(0))).Count().Is(0);

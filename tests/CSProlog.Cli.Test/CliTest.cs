@@ -39,21 +39,24 @@ public class CliTest
     [Test]
     public async Task Query_WithoutAnswers()
     {
-        var (_, output) = await CliRunner.RunAsync("fail.\n");
+        var (exitCode, output) = await CliRunner.RunAsync("fail.\n");
+        exitCode.Is(0);
         output.Is("false.");
     }
 
     [Test]
     public async Task Query_OverSeveralLines()
     {
-        var (_, output) = await CliRunner.RunAsync("X =\n  1\n  .\n");
+        var (exitCode, output) = await CliRunner.RunAsync("X =\n  1\n  .\n");
+        exitCode.Is(0);
         output.Is("X = 1 ;\nfalse.");
     }
 
     [Test]
     public async Task Query_Output()
     {
-        var (_, output) = await CliRunner.RunAsync("write(hello), nl.\n");
+        var (exitCode, output) = await CliRunner.RunAsync("write(hello), nl.\n");
+        exitCode.Is(0);
         output.Is("hello\ntrue ;\nfalse.");
     }
 
@@ -62,10 +65,12 @@ public class CliTest
     {
         var (exitCode, output) = await CliRunner.RunAsync("foo(.\nundefined_thing.\nX = 1.\n");
         exitCode.Is(0);
-        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        lines[0].StartsWith("ERROR: syntax error", StringComparison.Ordinal).IsTrue();
-        lines[1].Is("ERROR: error(existence_error(procedure,undefined_thing/0),_G1)");
-        lines[2].Is("X = 1 ;");
+        output.Is("""
+            ERROR: syntax error: unexpected_end_of_clause (line 1, column 5)
+            ERROR: error(existence_error(procedure,undefined_thing/0),_G1)
+            X = 1 ;
+            false.
+            """.ReplaceLineEndings("\n"));
     }
 
     [Test]
@@ -82,7 +87,8 @@ public class CliTest
     {
         using var directory = new WorkDirectory();
         File.WriteAllText(Path.Combine(directory, "family.pl"), "parent(tom, bob).\nparent(bob, ann).\ngrandparent(X, Z) :- parent(X, Y), parent(Y, Z).\n");
-        var (_, output) = await CliRunner.RunAsync("grandparent(tom, Who).\n", "family.pl", directory);
+        var (exitCode, output) = await CliRunner.RunAsync("grandparent(tom, Who).\n", "family.pl", directory);
+        exitCode.Is(0);
         output.Is("Who = ann ;\nfalse.");
     }
 
@@ -92,17 +98,25 @@ public class CliTest
         using var directory = new WorkDirectory();
         File.WriteAllText(Path.Combine(directory, "a.pl"), "a(1).\n");
         File.WriteAllText(Path.Combine(directory, "b.pl"), "b(2).\n");
-        var (_, output) = await CliRunner.RunAsync("consult(a).\n[b].\na(X), b(Y).\nconsult(missing).\n", "", directory);
-        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-        lines.Take(6).Is("true ;", "false.", "true ;", "false.", "X = 1, Y = 2 ;", "false.");
-        lines[6].Is("ERROR: error(existence_error(source_sink,missing),_G1)");
+        var (exitCode, output) = await CliRunner.RunAsync("consult(a).\n[b].\na(X), b(Y).\nconsult(missing).\n", "", directory);
+        exitCode.Is(0);
+        output.Is("""
+            true ;
+            false.
+            true ;
+            false.
+            X = 1, Y = 2 ;
+            false.
+            ERROR: error(existence_error(source_sink,missing),_G1)
+            """.ReplaceLineEndings("\n"));
     }
 
     [Test]
     public async Task ConsultMode()
     {
         var input = "human(socrates).\nhuman(plato).\n?- human(X).\n:- dynamic(p/1).\n";
-        var (_, output) = await CliRunner.RunAsync(input, "--input-mode consult");
+        var (exitCode, output) = await CliRunner.RunAsync(input, "--input-mode consult");
+        exitCode.Is(0);
         output.Is("Added 1 clause to human/1.\nAdded 1 clause to human/1.\nX = socrates ;\nX = plato ;\nfalse.");
     }
 
@@ -116,7 +130,8 @@ public class CliTest
     [Test]
     public async Task Trace_ShowsThePortsWithoutWaiting()
     {
-        var (_, output) = await CliRunner.RunAsync("trace.\nmember(X, [a]).\n");
+        var (exitCode, output) = await CliRunner.RunAsync("trace.\nmember(X, [a]).\n");
+        exitCode.Is(0);
         output.Is("""
             true ;
             false.

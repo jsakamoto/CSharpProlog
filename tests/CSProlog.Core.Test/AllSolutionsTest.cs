@@ -74,7 +74,7 @@ public class AllSolutionsTest
         var engine = new PrologEngine();
         var l = new Var("L");
         var goal = C("findall", new Var("X"), C("throw", A("oops")), l);
-        engine.Solve(C("catch", goal, A("oops"), A("true"))).Count().Is(1);
+        engine.Solve(C("catch", goal, A("oops"), A("true"))).Single()[l].IsSameReferenceAs(l);
     }
 
     [Test]
@@ -83,8 +83,11 @@ public class AllSolutionsTest
         var engine = CreateEngine();
         var (n, a, l) = (new Var("N"), new Var("A"), new Var("L"));
         var groups = engine.Solve(C("bagof", n, C("age", n, a), l)).Select(s => (s[a], s[l])).ToList();
-        groups.Select(g => g.Item1).Is(I(7), I(11), I(8), I(5));
-        groups[1].Item2.Is(L(A("ann"), A("mike")));
+        groups.Is(
+            (I(7), L(A("peter"))),
+            (I(11), L(A("ann"), A("mike"))),
+            (I(8), L(A("pat"))),
+            (I(5), L(A("tom"))));
     }
 
     [Test]
@@ -117,8 +120,11 @@ public class AllSolutionsTest
         var engine = CreateEngine();
         var (n, a, l) = (new Var("N"), new Var("A"), new Var("L"));
         var groups = engine.Solve(C("setof", n, C("age", n, a), l)).Select(s => (s[a], s[l])).ToList();
-        groups.Select(g => g.Item1).Is(I(5), I(7), I(8), I(11));
-        groups[3].Item2.Is(L(A("ann"), A("mike")));
+        groups.Is(
+            (I(5), L(A("tom"))),
+            (I(7), L(A("peter"))),
+            (I(8), L(A("pat"))),
+            (I(11), L(A("ann"), A("mike"))));
     }
 
     [Test]

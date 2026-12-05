@@ -88,4 +88,14 @@ public class ConsultTest
         engine.Solve("phrase(notx, [x]).").Count().Is(0);
         engine.Solve("phrase(([a], [b]), [a, b]).").Count().Is(1);
     }
+
+    [Test]
+    public void Dcg_PushbackIsNotSupported()
+    {
+        var engine = new PrologEngine();
+        var exception = Assert.Throws<PrologException>(() => engine.Consult("p, [x] --> q."))!;
+        var error = exception.ErrorTerm.IsInstanceOf<Compound>();
+        error.Name.Is("error");
+        error.Arguments[0].Is(new Compound("representation_error", new Atom("dcg_pushback")));
+    }
 }

@@ -215,6 +215,7 @@ public class TraceTest
         TraceOn(engine);
         events.Clear();
         engine.Solve(C("catch", A("boom"), A("oops"), A("true"))).Count().Is(1);
-        events.Take(2).Is("Call 1 boom", "Call 2 throw(oops)");
+        // No port reports that boom and throw/1 ended, because there is no Exception port. The recovery has the depth of catch/3.
+        events.Is("Call 1 boom", "Call 2 throw(oops)", "Call 1 true", "Exit 1 true", "Fail 1 true");
     }
 }

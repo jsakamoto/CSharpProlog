@@ -10,9 +10,10 @@ public class CyclicTermTest
         var engine = new PrologEngine();
         var x = new Var("X");
         Assert.Throws<PrologException>(() => engine.Solve(C("=", x, C("f", x))).ToList())
-            .Error().Arguments[0].IsInstanceOf<Compound>().Name.Is("type_error");
+            .IsError(C("type_error", A("acyclic_term"), x));
         var l = new Var("L");
-        Assert.Throws<PrologException>(() => engine.Solve(C("=", l, C(".", A("a"), l))).ToList());
+        Assert.Throws<PrologException>(() => engine.Solve(C("=", l, C(".", A("a"), l))).ToList())
+            .IsError(C("type_error", A("acyclic_term"), l));
     }
 
     [Test]

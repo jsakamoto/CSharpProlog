@@ -156,13 +156,9 @@ internal sealed class Repl
         }
         while (true)
         {
-            var key = Console.ReadKey(intercept: true);
-            switch (key.KeyChar)
+            if (KeyCommands.ToNextAnswer(Console.ReadKey(intercept: true)) is { } next)
             {
-                case ';' or 'n' or ' ':
-                    return true;
-                case '\r' or '\n' or '.' or 'c' or 'a':
-                    return false;
+                return next;
             }
         }
     }
@@ -179,16 +175,7 @@ internal sealed class Repl
         Console.Write(line + " ? ");
         while (true)
         {
-            var key = Console.ReadKey(intercept: true);
-            TraceAction? action = key.Key == ConsoleKey.Enter ? TraceAction.Continue : key.KeyChar switch
-            {
-                'c' or ' ' => TraceAction.Continue,
-                's' => TraceAction.Skip,
-                'l' => TraceAction.Leap,
-                'a' => TraceAction.Abort,
-                _ => null,
-            };
-            if (action is { } chosen)
+            if (KeyCommands.ToTraceAction(Console.ReadKey(intercept: true)) is { } chosen)
             {
                 Console.WriteLine(chosen switch
                 {

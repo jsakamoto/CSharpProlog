@@ -2,6 +2,13 @@ namespace CSProlog.Interaction.Test;
 
 public class PrologSessionTest
 {
+    // The messages of a consult that must succeed.
+    private static IReadOnlyList<string> Messages(ConsultResult result)
+    {
+        result.Error.IsNull();
+        return result.Messages;
+    }
+
     [Test]
     public void Classify_QueryMode()
     {
@@ -25,10 +32,10 @@ public class PrologSessionTest
     public void Consult_DescribesAddedClauses()
     {
         var session = new PrologSession(new PrologEngine());
-        session.Consult("human(socrates).").Messages.Is("Added 1 clause to human/1.");
-        session.Consult("human(plato). human(aristotle). mortal(X) :- human(X).")
-            .Messages.Is("Added 2 clauses to human/1.", "Added 1 clause to mortal/1.");
-        session.Consult("'hello world'(x).").Messages.Is("Added 1 clause to 'hello world'/1.");
+        Messages(session.Consult("human(socrates).")).Is("Added 1 clause to human/1.");
+        Messages(session.Consult("human(plato). human(aristotle). mortal(X) :- human(X)."))
+            .Is("Added 2 clauses to human/1.", "Added 1 clause to mortal/1.");
+        Messages(session.Consult("'hello world'(x).")).Is("Added 1 clause to 'hello world'/1.");
     }
 
     [Test]
@@ -36,21 +43,21 @@ public class PrologSessionTest
     {
         var session = new PrologSession(new PrologEngine());
         session.Consult("p(1). p(2).");
-        session.Consult(":- retract(p(1)).").Messages.Is("Removed 1 clause from p/1.");
+        Messages(session.Consult(":- retract(p(1)).")).Is("Removed 1 clause from p/1.");
     }
 
     [Test]
     public void Consult_DirectiveOnly_GivesNoMessage()
     {
         var session = new PrologSession(new PrologEngine());
-        session.Consult(":- true.").Messages.Count.Is(0);
+        Messages(session.Consult(":- true.")).Count.Is(0);
     }
 
     [Test]
     public void Consult_ReplacingALibraryPredicate_IsDescribed()
     {
         var session = new PrologSession(new PrologEngine());
-        session.Consult("member(x, y).").Messages.Is("Added 1 clause to member/2.");
+        Messages(session.Consult("member(x, y).")).Is("Added 1 clause to member/2.");
     }
 
     [Test]
@@ -70,12 +77,6 @@ public class ConsultErrorTest
         var result = session.Consult("p(1).\np(2");
         result.Messages.Is("Added 1 clause to p/1.");
         result.Error.IsInstanceOf<PrologSyntaxException>().Line.Is(2);
-    }
-
-    [Test]
-    public void Consult_NoError()
-    {
-        new PrologSession(new PrologEngine()).Consult("p(1).").Error.IsNull();
     }
 }
 

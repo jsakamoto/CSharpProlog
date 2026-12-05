@@ -13,6 +13,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="CSProlog.Cli.Test" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="PrettyPrompt" Version="7.0.0" />
   </ItemGroup>
 

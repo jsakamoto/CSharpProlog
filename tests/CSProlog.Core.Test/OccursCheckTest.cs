@@ -41,15 +41,26 @@ public class OccursCheckTest
     public void PropertyChange_TakesEffectInARunningQuery()
     {
         var engine = new PrologEngine();
-        var x = new Var("X");
-        var answers = 0;
-        foreach (var _ in engine.Solve(C("between", I(1), I(2), new Var("N"))))
+        var (n, x) = (new Var("N"), new Var("X"));
+
+        // The second answer exists only when X = f(X) fails, that is, when the occurs check is on.
+        var query = And(C("between", I(1), I(2), n), C(";", C("->", C("==", n, I(1)), A("true")), C("\\+", C("=", x, C("f", x)))));
+        var answers = new List<Term>();
+        foreach (var solution in engine.Solve(query))
         {
+            answers.Add(solution[n]);
             engine.OccursCheck = true;
-            answers++;
         }
-        answers.Is(2);
-        engine.Solve(C("=", x, C("f", x))).Count().Is(0);
+        answers.Is(I(1), I(2));
+    }
+
+    [Test]
+    public void WithoutPropertyChange_TheRunningQueryKeepsTheOccursCheckOff()
+    {
+        var engine = new PrologEngine();
+        var (n, x) = (new Var("N"), new Var("X"));
+        var query = And(C("between", I(1), I(2), n), C(";", C("->", C("==", n, I(1)), A("true")), C("\\+", C("=", x, C("f", x)))));
+        engine.Solve(query).Select(s => s[n]).Is(I(1));
     }
 }
 

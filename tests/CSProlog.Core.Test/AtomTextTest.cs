@@ -45,7 +45,19 @@ public class AtomTextTest
         var (b, l, a, s) = (new Var("B"), new Var("L"), new Var("A"), new Var("S"));
         engine.Solve(C("sub_atom", A("abcde"), b, I(2), a, s)).Select(x => x[s]).Is(A("ab"), A("bc"), A("cd"), A("de"));
         engine.Solve(C("sub_atom", A("abcab"), b, l, a, A("ab"))).Select(x => x[b]).Is(I(0), I(3));
-        engine.Solve(C("sub_atom", A("abc"), b, l, a, s)).Count().Is(10);
+        engine.Solve(C("sub_atom", A("abc"), b, l, a, s)).Select(x => (x[b], x[l], x[a], x[s])).Is(
+            (I(0), I(0), I(3), A("")),
+            (I(0), I(1), I(2), A("a")),
+            (I(0), I(2), I(1), A("ab")),
+            (I(0), I(3), I(0), A("abc")),
+            (I(1), I(0), I(2), A("")),
+            (I(1), I(1), I(1), A("b")),
+            (I(1), I(2), I(0), A("bc")),
+            (I(2), I(0), I(1), A("")),
+            (I(2), I(1), I(0), A("c")),
+            (I(3), I(0), I(0), A("")));
+        engine.Solve(C("sub_atom", A("😀a"), I(1), I(1), I(0), s)).Single()[s].Is(A("a"));
+        engine.Solve(C("sub_atom", A("😀a"), b, l, a, A("a"))).Select(x => (x[b], x[l], x[a])).Is((I(1), I(1), I(0)));
         var solution = engine.Solve(C("sub_atom", A("abc"), I(1), I(1), a, s)).Single();
         solution[s].Is(A("b"));
         solution[a].Is(I(1));
@@ -61,6 +73,8 @@ public class AtomTextTest
         One(C("atom_chars", x, L(A("a"), A("b"))), x).Is(A("ab"));
         One(C("atom_chars", A("abc"), C(".", A("a"), t)), t).Is(L(A("b"), A("c")));
         One(C("atom_chars", x, L()), x).Is(A(""));
+        One(C("atom_chars", A("😀a"), x), x).Is(L(A("😀"), A("a")));
+        One(C("atom_chars", x, L(A("😀"), A("a"))), x).Is(A("😀a"));
         Error(C("atom_chars", x, C(".", A("a"), new Var("Tail")))).IsError(A("instantiation_error"));
         Error(C("atom_chars", x, L(A("a"), I(1)))).IsError(C("type_error", A("character"), I(1)));
         Error(C("atom_chars", x, L(A("ab")))).IsError(C("type_error", A("character"), A("ab")));
@@ -72,6 +86,8 @@ public class AtomTextTest
         var x = new Var("X");
         One(C("atom_codes", A("abc"), x), x).Is(Codes("abc"));
         One(C("atom_codes", x, Codes("hi")), x).Is(A("hi"));
+        One(C("atom_codes", A("😀a"), x), x).Is(L(I(0x1F600), I(97)));
+        One(C("atom_codes", x, L(I(0x1F600), I(97))), x).Is(A("😀a"));
         Error(C("atom_codes", x, L(I(-1)))).IsError(C("representation_error", A("character_code")));
         Error(C("atom_codes", x, L(A("a")))).IsError(C("type_error", A("integer"), A("a")));
     }

@@ -146,9 +146,10 @@ public class ControlTest
     public void ControlConstructs_CannotBeRedefined()
     {
         var engine = new PrologEngine();
-        foreach (var head in new Term[] { C(";", A("a"), A("b")), C("->", A("a"), A("b")), C("\\+", A("a")), C("call", A("a")), C("catch", A("a"), A("b"), A("c")) })
+        foreach (var head in new[] { C(";", A("a"), A("b")), C("->", A("a"), A("b")), C("\\+", A("a")), C("call", A("a")), C("catch", A("a"), A("b"), A("c")) })
         {
-            Assert.Throws<PrologException>(() => engine.AddClause(head));
+            Assert.Throws<PrologException>(() => engine.AddClause(head))
+                .IsError(C("permission_error", A("modify"), A("static_procedure"), C("/", A(head.Name), I(head.Arguments.Count))));
         }
     }
 }

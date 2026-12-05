@@ -23,9 +23,9 @@
     <Using Include="NUnit.Framework" />
   </ItemGroup>
 
-  <!-- Builds the CLI before the tests, which start it as a separate process. -->
+  <!-- Most tests start the built CLI as a separate process. KeyCommandsTest calls the CLI code directly. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\src\CSProlog.Cli\CSProlog.Cli.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\src\CSProlog.Cli\CSProlog.Cli.csproj" />
   </ItemGroup>
 
 </Project>

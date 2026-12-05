@@ -63,6 +63,53 @@ public class WriteTest
     }
 
     [Test]
+    public void WriteTerm_Options()
+    {
+        // "+" and "$" are both symbol characters, so a space keeps them from reading as one atom.
+        Output("write_term('a b' + '$VAR'(1), []).").Is("a b+ $VAR(1)");
+        Output("write_term('a b' + '$VAR'(1), [quoted(true)]).").Is("'a b'+'$VAR'(1)");
+        Output("write_term('a b' + '$VAR'(1), [ignore_ops(true)]).").Is("+(a b,$VAR(1))");
+        Output("write_term('a b' + '$VAR'(1), [numbervars(true)]).").Is("a b+B");
+        Output("write_term('a b' + '$VAR'(1), [quoted(true), ignore_ops(true), numbervars(false)]).").Is("+('a b','$VAR'(1))");
+    }
+
+    [TestCase("write_term(a, foo).", "type_error(list,foo)")]
+    [TestCase("write_term(a, [quoted(true)|_]).", "instantiation_error")]
+    [TestCase("write_term(a, [_]).", "instantiation_error")]
+    [TestCase("write_term(a, [bad(true)]).", "domain_error(write_option,bad(true))")]
+    [TestCase("write_term(a, [quoted(maybe)]).", "domain_error(write_option,quoted(maybe))")]
+    public void WriteTerm_Errors(string query, string formal)
+    {
+        var engine = new PrologEngine();
+        var exception = Assert.Throws<PrologException>(() => engine.Solve(query).ToList())!;
+        var error = exception.ErrorTerm.IsInstanceOf<Compound>();
+        error.Name.Is("error");
+        engine.FormatTerm(error.Arguments[0]).Is(formal);
+    }
+
+    [Test]
+    public void Print_WritesLikeWriteq()
+    {
+        Output("print(['a b', 1 + 2, '$VAR'(0)]).").Is("['a b',1+2,A]");
+    }
+
+    [Test]
+    public void Tab()
+    {
+        Output("write(a), tab(3), write(b).").Is("a   b");
+        Output("write(a), tab(1 + 1), write(b).").Is("a  b");
+        Output("write(a), tab(0), write(b).").Is("ab");
+    }
+
+    // A wrong count must be a Prolog error, which catch/3 catches, not a .NET exception that ends the query.
+    [TestCase("catch(tab(-1), _, true).")]
+    [TestCase("catch(tab(10000000000), _, true).")]
+    public void Tab_WrongCountDoesNotEndTheQuery(string query)
+    {
+        new PrologEngine().Solve(query).Count().Is(1);
+    }
+
+    [Test]
     public void FormatTerm()
     {
         var engine = new PrologEngine();
@@ -76,12 +123,46 @@ public class WriteTest
     [TestCase("1 - -1 - (2 - 3)")]
     [TestCase("f(;, '|', '[]', [], {}, '{}'(x))")]
     [TestCase("\\+ (a, b)")]
+    [TestCase("(-) + a")]
     public void RoundTrip(string text)
     {
         var engine = new PrologEngine();
         var original = engine.Solve($"Value = ({text}).").Single()["Value"];
         var written = engine.FormatTerm(original);
         var reread = engine.Solve($"Value = ({written}).").Single()["Value"];
-        engine.FormatTerm(reread).Is(written);
+        IsVariant(reread, original).IsTrue($"'{written}' was read back as '{engine.FormatTerm(reread)}'.");
+    }
+
+    // The terms are the same except for a one-to-one renaming of variables. Reading text again makes new variables.
+    private static bool IsVariant(Term left, Term right)
+    {
+        var leftToRight = new Dictionary<Var, Var>(ReferenceEqualityComparer.Instance);
+        var rightToLeft = new Dictionary<Var, Var>(ReferenceEqualityComparer.Instance);
+        var pending = new Stack<(Term Left, Term Right)>([(left, right)]);
+        while (pending.TryPop(out var pair))
+        {
+            switch (pair)
+            {
+                case (Var a, Var b):
+                    if (!ReferenceEquals(leftToRight.GetValueOrDefault(a, b), b) || !ReferenceEquals(rightToLeft.GetValueOrDefault(b, a), a))
+                    {
+                        return false;
+                    }
+                    leftToRight[a] = b;
+                    rightToLeft[b] = a;
+                    break;
+                case (Compound a, Compound b) when a.Name == b.Name && a.Arguments.Count == b.Arguments.Count:
+                    for (var i = 0; i < a.Arguments.Count; i++)
+                    {
+                        pending.Push((a.Arguments[i], b.Arguments[i]));
+                    }
+                    break;
+                case (Atom or Integer, Atom or Integer) when pair.Left.Equals(pair.Right):
+                    break;
+                default:
+                    return false;
+            }
+        }
+        return true;
     }
 }
