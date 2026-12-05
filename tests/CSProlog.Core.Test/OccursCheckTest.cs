@@ -67,6 +67,28 @@ public class OccursCheckTest
 public class PrologFlagTest
 {
     [Test]
+    public void DefinedFlags_BelongToOneEngine_AndAreListedInOrder()
+    {
+        var engine = new PrologEngine();
+        var other = new PrologEngine();
+        Term value = A("one");
+        engine.DefineFlag("test_first", () => value, newValue =>
+        {
+            value = newValue;
+            return true;
+        });
+        engine.DefineFlag("test_second", () => A("fixed"));
+
+        var (f, v) = (new Var("F"), new Var("V"));
+        engine.Solve(C("current_prolog_flag", f, v)).Select(s => s[f]).TakeLast(2).Is(A("test_first"), A("test_second"));
+        engine.Solve(C("set_prolog_flag", A("test_first"), A("two"))).Count().Is(1);
+        engine.Solve(C("current_prolog_flag", A("test_first"), v)).Single()[v].Is(A("two"));
+
+        Assert.Throws<PrologException>(() => other.Solve(C("current_prolog_flag", A("test_first"), v)).ToList())
+            .IsError(C("domain_error", A("prolog_flag"), A("test_first")));
+    }
+
+    [Test]
     public void CurrentPrologFlag()
     {
         var engine = new PrologEngine();

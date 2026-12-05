@@ -25,6 +25,16 @@ public class DoubleQuotesTest
     }
 
     [Test]
+    public void TheFlag_BelongsToOneEngine()
+    {
+        var engine = new PrologEngine();
+        var other = new PrologEngine();
+        engine.Solve("set_prolog_flag(double_quotes, chars).").Count().Is(1);
+        Value(other, "X = \"ab\".").Is(Term.CreateList(I('a'), I('b')));
+        Value(other, "current_prolog_flag(double_quotes, X).").Is(A("codes"));
+    }
+
+    [Test]
     public void Atom()
     {
         var engine = new PrologEngine();

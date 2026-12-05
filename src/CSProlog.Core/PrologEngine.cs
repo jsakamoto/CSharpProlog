@@ -156,6 +156,7 @@ public sealed class PrologEngine
 
     internal void DefineFlag(string name, Func<Term> getValue, Func<Term, bool>? setValue = null)
     {
+        ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(getValue);
         if (this.FindFlag(name) is not null)
         {
