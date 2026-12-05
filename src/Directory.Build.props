@@ -22,7 +22,7 @@
     <None Include="$(MSBuildThisFileDirectory)../.assets/nupkg-icon.png" Pack="True" PackagePath="\" Visible="False" />
   </ItemGroup>
 
-  <!-- Puts only the newest version block of RELEASE-NOTES.txt into the package. -->
+  <!-- Puts only the newest version block of RELEASE-NOTES.txt, and a link to the whole file, into the package. -->
   <Target Name="PreparePackageReleaseNotesFromFile" BeforeTargets="GenerateNuspec">
     <ReadLinesFromFile File="$(MSBuildThisFileDirectory)../RELEASE-NOTES.txt">
       <Output TaskParameter="Lines" ItemName="ReleaseNoteLines" />
@@ -30,6 +30,7 @@
     <PropertyGroup>
       <PackageReleaseNotes>@(ReleaseNoteLines, '%0a')%0av.0.0</PackageReleaseNotes>
       <PackageReleaseNotes>$([System.Text.RegularExpressions.Regex]::Match($(PackageReleaseNotes), "^(v\.[\d\.]+.+?)v\.[\d\.]+", System.Text.RegularExpressions.RegexOptions.Singleline).Groups[1].Value.Trim())</PackageReleaseNotes>
+      <PackageReleaseNotes>$(PackageReleaseNotes)%0a%0aTo see all the change logs, please visit the following URL.%0a- $(RepositoryUrl)/blob/vnext7/main/RELEASE-NOTES.txt</PackageReleaseNotes>
     </PropertyGroup>
   </Target>
 

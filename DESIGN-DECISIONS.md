@@ -358,6 +358,10 @@ These were decided by Claude while implementing, without stopping to ask.
 - **Writing operator atoms.** An atom that is an operator gets parentheses when it is an operand of an infix or postfix operator, such as `(-)+a`, as in SWI-Prolog.
 - **Ctrl+C while the CLI waits for a key.** After an answer and at a traced port, the CLI waits for a key without blocking, so Ctrl+C stops the query at once.
 
+### The library packages declare trimming and Native AOT compatibility (2026-12-05)
+
+`CSProlog.Core` and `CSProlog.Syntax` set `IsAotCompatible`. So the trimmer can trim them, for example when a Blazor WebAssembly app is published, and the build warns about code that does not work with trimming or Native AOT.
+
 ### The CSProlog meta package (2026-12-04)
 
 The existing NuGet package ID `CSProlog` is used for a meta package that references `CSProlog.Core` and `CSProlog.Syntax`. Its version 7 and later contain the rewrite, so users of version 6 get the new implementation by updating the package, with code changes. The README is written as if version 7 of the three packages were already released. The meta package is the project `src/CSProlog`.

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <RootNamespace>CSProlog</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
     <PackageId>CSProlog.Core</PackageId>
     <PackageTags>prolog,interpreter</PackageTags>
     <Description>The engine of C#Prolog (CSProlog), a Prolog interpreter written in C#. It can easily be integrated in C# programs. It has the main ISO Prolog builtin predicates, and a C# API to build terms and run queries, also asynchronously.</Description>

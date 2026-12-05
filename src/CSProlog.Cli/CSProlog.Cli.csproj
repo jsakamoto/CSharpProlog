@@ -17,6 +17,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Pack="True" PackagePath="\" Visible="False" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="PrettyPrompt" Version="7.0.0" />
   </ItemGroup>
 

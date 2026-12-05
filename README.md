@@ -8,7 +8,7 @@ C#Prolog v7 is a complete rewrite, written from scratch.
 
 It keeps the name C#Prolog, but it is a different library from v6 and earlier. The engine, the term types, and the C# API were designed again for modern .NET. It does not contain the code of the old implementation, and it is not compatible with the old API. Code that uses v6 or earlier needs changes to move to v7.
 
-The old implementation is not gone. Its source code and its whole commit history, including the work of John Pool, stay available on the [`vnext/master`](https://github.com/jsakamoto/CSharpProlog/tree/vnext/master) branch and in the other branches of this repository. Its documents are kept in the [legacy](legacy) folder of this branch.
+The old implementation is not gone. Its source code and its whole commit history, including the work of John Pool, stay available on the [`vnext/master`](https://github.com/jsakamoto/CSharpProlog/tree/vnext/master) branch and in the other branches of this repository. Its documents are kept in the [legacy](https://github.com/jsakamoto/CSharpProlog/tree/vnext7/main/legacy) folder of this branch.
 
 The same is true for the `CSProlog` package on NuGet. Version 7 and later of the package contain this new implementation, and version 6 and earlier contain the old one. If you update the `CSProlog` package from version 6 to version 7, expect to change your code.
 
@@ -130,7 +130,7 @@ dotnet test
 
 ## Design
 
-[DESIGN-DECISIONS.md](DESIGN-DECISIONS.md) records the design decisions of the rewrite, the open questions, and the known limitations.
+[DESIGN-DECISIONS.md](https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/DESIGN-DECISIONS.md) records the design decisions of the rewrite, the open questions, and the known limitations.
 
 ## History and acknowledgments
 
@@ -144,4 +144,4 @@ v7 is a new implementation, but it would not exist without all this work. Many t
 
 ## License
 
-The rewrite is licensed under the [Mozilla Public License 2.0](LICENSE). The old implementation was licensed under the GNU LGPL v3 (see [legacy/LICENSE](legacy/LICENSE)).
+The rewrite is licensed under the [Mozilla Public License 2.0](https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/LICENSE). The old implementation was licensed under the GNU LGPL v3 (see [legacy/LICENSE](https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/legacy/LICENSE)).

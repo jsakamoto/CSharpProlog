@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <RootNamespace>CSProlog</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
     <PackageId>CSProlog.Syntax</PackageId>
     <PackageTags>prolog,interpreter,parser</PackageTags>
     <Description>Reads and writes Prolog text for C#Prolog (CSProlog), a Prolog interpreter written in C#. It adds consulting Prolog text, queries written as text, user-defined operators, and DCG.</Description>
