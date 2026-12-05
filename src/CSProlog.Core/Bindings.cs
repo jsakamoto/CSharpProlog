@@ -9,6 +9,7 @@ internal sealed class Bindings(PrologEngine engine)
     // A binding, or an entry of the variable order. Both are undone on backtracking.
     private readonly List<(Var Variable, bool IsOrder)> trail = [];
     private readonly Stack<(Term Left, Term Right)> pending = [];
+    private readonly Stack<Term> occursPending = [];
     private readonly Dictionary<Var, long> variableOrder = [with(ReferenceEqualityComparer.Instance)];
 
     public int Mark => this.trail.Count;
@@ -121,9 +122,11 @@ internal sealed class Bindings(PrologEngine engine)
         return true;
     }
 
+    // Called for each binding when the occurs check is on, so it reuses one stack.
     private bool Occurs(Var variable, Term term)
     {
-        var pending = new Stack<Term>();
+        var pending = this.occursPending;
+        pending.Clear();
         pending.Push(term);
         while (pending.TryPop(out var current))
         {

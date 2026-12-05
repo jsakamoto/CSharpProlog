@@ -4,6 +4,21 @@ namespace CSProlog.Test;
 
 public class EngineTest
 {
+    // Terms are immutable, so reading a solution keeps the parts that need no change instead of copying them.
+    [Test]
+    public void Solution_SharesTheUnchangedPartsOfTheTerm()
+    {
+        var engine = new PrologEngine();
+        var (x, y) = (new Var("X"), new Var("Y"));
+        var ground = C("f", A("a"), Term.CreateList(I(1), I(2)));
+        engine.Solve(C("=", x, ground)).Single()[x].IsSameReferenceAs(ground);
+
+        var rest = Term.CreateList(I(2), I(3));
+        var value = engine.Solve(And(C("=", x, C(".", y, rest)), C("=", y, I(1)))).Single()[x].IsInstanceOf<Compound>();
+        value.Is(Term.CreateList(I(1), I(2), I(3)));
+        value.Arguments[1].IsSameReferenceAs(rest);
+    }
+
     private static PrologEngine CreateEngineWithNumbers()
     {
         var engine = new PrologEngine();

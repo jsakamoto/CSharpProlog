@@ -11,14 +11,14 @@ internal sealed class Clause
     {
         this.Head = head;
         this.Body = body;
-        this.hasVariables = TermWalker.CollectVariables(new Compound(":-", head, body)).Count > 0;
+        this.hasVariables = TermWalker.ContainsVariable(head) || TermWalker.ContainsVariable(body);
     }
 
     public Term Head { get; }
 
     public Term Body { get; }
 
-    // Each call of a clause needs its own fresh variables.
+    // Each call of a clause needs its own fresh variables. Parts without variables are shared, not copied.
     public (Term Head, Term Body) Rename()
     {
         if (!this.hasVariables)
