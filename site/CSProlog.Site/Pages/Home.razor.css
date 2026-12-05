@@ -48,6 +48,57 @@
     margin: 0;
 }
 
+.learn-pitch {
+    border-top: 1px solid var(--border);
+    background:
+        radial-gradient(50rem 25rem at 10% 0%, var(--tint), transparent 70%),
+        var(--bg);
+}
+
+.eyebrow {
+    margin: 0 0 .25rem;
+    color: var(--primary);
+    font-family: var(--font-heading);
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+.compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin: 1.5rem 0;
+}
+
+.compare figure {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.compare figcaption {
+    margin-bottom: .5rem;
+    font-weight: 600;
+}
+
+/* Both code blocks get the height of the longer one. */
+.compare ::deep pre {
+    flex: 1;
+    margin: 0;
+}
+
+.learn-action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1.25rem;
+    margin: 1.5rem 0 0;
+}
+
+.learn-action span {
+    color: var(--muted);
+}
+
 .features {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
@@ -93,7 +144,8 @@
         border-radius: .9rem;
     }
 
-    .two-columns {
+    .two-columns,
+    .compare {
         grid-template-columns: minmax(0, 1fr);
     }
 }

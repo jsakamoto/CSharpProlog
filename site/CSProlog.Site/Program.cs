@@ -18,10 +18,11 @@ static void ConfigureServices(IServiceCollection services)
 {
     services.AddScoped<ColorModeService>();
 
-    // The code blocks in the documents are highlighted only with the languages registered here.
+    // The code blocks in the pages are highlighted only with the languages registered here.
     services.AddPrismizorLanguageRegistry(registry =>
     {
         registry.Register(PrismizorLanguages.CSharp, "cs");
+        registry.Register(PrismizorLanguages.JavaScript, "js");
         registry.Register(PrismizorLanguages.Prolog, "pl");
         registry.Register(PrismizorLanguages.Bash, "shell", "sh");
         registry.Register(PrismizorLanguages.Markup, "xml", "html");

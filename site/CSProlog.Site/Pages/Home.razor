@@ -25,6 +25,35 @@
     </div>
 </section>
 
+<section class="section learn-pitch">
+    <div class="container">
+        <p class="eyebrow">Never used Prolog?</p>
+        <h2>Tell the computer <span class="gradient-text">what is true</span></h2>
+        <p class="lead">
+            Welcome to logic programming, a curious world where you don't write the steps.
+            You state facts and rules, and then you ask questions.
+        </p>
+        <div class="compare">
+            <figure>
+                <figcaption>In JavaScript, you write how to find it</figcaption>
+                <PrismizorCodeBlock Language="js" Code="@javaScriptComparison" />
+            </figure>
+            <figure>
+                <figcaption>In Prolog, you write what it means</figcaption>
+                <PrismizorCodeBlock Language="prolog" Code="@prologComparison" />
+            </figure>
+        </div>
+        <p>
+            And the same rule answers the opposite question too. Ask <code>?- grandparent(Who, ann).</code>
+            and you get <code>Who = tom</code>.
+        </p>
+        <p class="learn-action">
+            <a class="btn btn-primary" href="learn">Learn Prolog from zero</a>
+            <span>Run every example in the page, all the way to the Game of Life.</span>
+        </p>
+    </div>
+</section>
+
 <section class="section section-alt try-it" id="try-it" tabindex="-1" @ref="this.tryIt">
     <div class="container">
         <h2>Try it in your browser</h2>
@@ -119,6 +148,35 @@
         new("Safe to stop", "Every query can be cancelled with a CancellationToken. The occurs check can be turned on when you need it."),
         new("Command line tool", "An interactive console with line editing and history, which can also consult Prolog files."),
     ];
+
+    private const string javaScriptComparison = """
+        const parents = [["tom", "bob"], ["bob", "ann"]];
+
+        function grandchildren(name) {
+          const result = [];
+          for (const [parent, child] of parents) {
+            if (parent !== name) continue;
+            for (const [other, grandchild] of parents) {
+              if (other === child) result.push(grandchild);
+            }
+          }
+          return result;
+        }
+
+        grandchildren("tom"); // ["ann"]
+        """;
+
+    private const string prologComparison = """
+        parent(tom, bob).
+        parent(bob, ann).
+
+        grandparent(X, Z) :-
+            parent(X, Y),
+            parent(Y, Z).
+
+        ?- grandparent(tom, Who).
+        Who = ann
+        """;
 
     private const string csharpSample = """
         using CSProlog;
