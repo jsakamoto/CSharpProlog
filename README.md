@@ -35,7 +35,7 @@ If you build terms only in C# and never read Prolog text, `CSProlog.Core` alone 
 
 ## Documentation
 
-The [C#Prolog site](https://jsakamoto.github.io/CSharpProlog/) has the documents and a playground, where you can try Prolog in your browser.
+The [C#Prolog site](https://jsakamoto.github.io/CSharpProlog/) has the documents, a playground where you can try Prolog in your browser, and a tutorial for people who are new to Prolog.
 
 ## Installation
 

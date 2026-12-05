@@ -1,0 +1,114 @@
+.learn {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 3rem;
+    padding-top: 2.5rem;
+    padding-bottom: 4rem;
+}
+
+.learn-nav {
+    position: sticky;
+    top: 5.5rem;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+}
+
+.learn-nav-part {
+    margin-bottom: .5rem;
+    color: var(--muted);
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.learn-nav ::deep a {
+    padding: .35rem .75rem;
+    border-left: 2px solid transparent;
+    color: var(--text);
+}
+
+.learn-nav ::deep a:hover {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.learn-nav ::deep a.active {
+    border-left-color: var(--primary);
+    background: var(--tint);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    .learn {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.5rem;
+    }
+
+    .learn-nav {
+        position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .learn-nav-part {
+        width: 100%;
+        margin-bottom: 0;
+    }
+}
+
+.learn-nav-part:not(:first-child) {
+    margin-top: 1rem;
+}
+
+.learn-nav ::deep a {
+    font-size: .92rem;
+}
+
+.pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+}
+
+.pager a {
+    display: flex;
+    flex-direction: column;
+    max-width: 48%;
+    padding: .75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    color: var(--text);
+    font-weight: 600;
+}
+
+.pager a:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.pager span {
+    color: var(--muted);
+    font-size: .8rem;
+    font-weight: 400;
+}
+
+.pager-next {
+    margin-left: auto;
+    text-align: right;
+}
+
+/* The list of chapters is longer than a small screen. */
+@media (min-width: 901px) {
+    .learn-nav {
+        max-height: calc(100vh - 7rem);
+        overflow-y: auto;
+    }
+}

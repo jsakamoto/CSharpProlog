@@ -1,0 +1,28 @@
+=== Example 1
+?- neighbor(5-5, N).
+N = 4-4
+N = 4-5
+N = 4-6
+N = 5-4
+N = 5-6
+N = 6-4
+N = 6-5
+N = 6-6
+false.
+?- findall(N, neighbor(5-5, N), Ns).
+Ns = [4-4,4-5,4-6,5-4,5-6,6-4,6-5,6-6]
+false.
+=== Example 2
+?- live_neighbors(1-1, [0-1, 1-1, 2-1], N).
+N = 2
+false.
+?- live_neighbors(1-0, [0-1, 1-1, 2-1], N).
+N = 3
+false.
+?- live_neighbors(0-1, [0-1, 1-1, 2-1], N).
+N = 1
+false.
+=== Example 3
+?- live_neighbors(1-2, [0-1, 1-1, 2-1], N).
+N = 3
+false.

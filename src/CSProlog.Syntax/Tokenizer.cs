@@ -35,9 +35,15 @@ internal sealed class Tokenizer(string text)
     private int line = 1;
     private int lineStart;
 
+    // The offsets where the last token starts and ends.
+    public int TokenStart { get; private set; }
+
+    public int Position => this.position;
+
     public Token Next()
     {
         var layout = this.SkipLayout();
+        this.TokenStart = this.position;
         var (startLine, startColumn) = (this.line, this.Column);
         if (this.position >= text.Length)
         {

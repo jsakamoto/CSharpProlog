@@ -1,0 +1,13 @@
+=== Example 1
+?- atom_chars('first\nsecond', Cs), phrase(line(L), Cs, Rest), atom_chars(A, L).
+Cs = [f,i,r,s,t,'\n',s,e,c,o,n,d], L = [f,i,r,s,t], Rest = [s,e,c,o,n,d], A = first
+false.
+=== Example 2
+?- sample(_T), md_blocks(_T, Blocks).
+Blocks = [h(1,'Learn Prolog'),p('Prolog turns Markdown into HTML.'),ul([facts,rules])]
+Blocks = [h(1,'Learn Prolog'),p('Prolog turns Markdown into HTML.'),ul([facts]),ul([rules])]
+false.
+=== Example 3
+?- sample(_T), md_blocks(_T, Blocks).
+Blocks = [h(1,'Learn Prolog'),p('Prolog turns Markdown into HTML.'),ul([facts,rules]),h(2,'Next'),p('Read on.')]
+false.

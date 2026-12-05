@@ -1,0 +1,55 @@
+=== Example 1
+?- phrase(command, [take, the, key]).
+true
+false.
+?- phrase(command, [take, a, key]).
+false.
+?- phrase(command, Words).
+Words = [go,north]
+Words = [go,south]
+Words = [take,the,key]
+Words = [take,the,lamp]
+false.
+=== Example 2
+?- phrase(command(C), [take, the, lamp]).
+C = take(lamp)
+false.
+?- phrase(command(go(south)), Words).
+Words = [go,south]
+false.
+=== Example 3
+?- listing(command).
+| command(go(A),B,C) :-
+|     B=[go|D],
+|     direction(A,D,C).
+| 
+true
+false.
+?- listing(direction).
+| direction(north,A,B) :-
+|     A=[north|B].
+| 
+true
+false.
+=== Example 4
+?- phrase(command(C), [go, north, and, more], Rest).
+C = go(north), Rest = [and,more]
+false.
+=== Example 5
+?- phrase(command(C), [take, two, keys]).
+C = take(2,key)
+false.
+=== Example 6
+?- phrase(commands(Cs), [go, north, and, take, the, key, and, go, south]).
+Cs = [go(north),take(key),go(south)]
+false.
+?- phrase(commands([take(lamp), go(north)]), Words).
+Words = [take,the,lamp,and,go,north]
+false.
+=== Example 7
+?- phrase(command(C), Words).
+C = go(north), Words = [go,north]
+C = go(south), Words = [go,south]
+C = take(key), Words = [take,the,key]
+C = take(lamp), Words = [take,the,lamp]
+false.

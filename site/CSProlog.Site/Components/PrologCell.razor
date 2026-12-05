@@ -1,0 +1,114 @@
+@* A runnable example in a document. Each run uses a new engine, so the result depends only on the text. *@
+@inherits InteractiveComponentBase
+@implements IDisposable
+
+<div class="cell">
+    <textarea @bind="this.text" @bind:event="oninput" aria-label="Prolog program and queries" spellcheck="false" autocomplete="off"
+              disabled="@(!this.CanEdit)"></textarea>
+
+    <div class="cell-buttons">
+        @if (this.cancellation is null)
+        {
+            <button type="button" class="btn btn-primary btn-small" disabled="@(!this.CanEdit)" @onclick="this.RunAsync">Run</button>
+            <button type="button" class="btn btn-outline btn-small" disabled="@(!this.CanEdit)" @onclick="this.Reset">Reset</button>
+        }
+        else
+        {
+            @if (this.choice is not null)
+            {
+                <button type="button" class="btn btn-primary btn-small" @onclick="() => this.Choose(true)">Next answer ( ; )</button>
+                <button type="button" class="btn btn-outline btn-small" @onclick="() => this.Choose(false)">Done ( . )</button>
+            }
+            <button type="button" class="btn btn-outline btn-small" @onclick="this.Stop">Stop</button>
+        }
+    </div>
+
+    @if (this.entries.Count > 0)
+    {
+        <div class="transcript" aria-live="polite">
+            <div>
+                @foreach (var entry in this.entries)
+                {
+                    <pre class="entry @entry.Kind.ToString().ToLowerInvariant()">@entry.Text</pre>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private sealed record Entry(ScriptEntryKind Kind, string Text);
+
+    /// <summary>The program and queries that the cell starts with.</summary>
+    [Parameter, EditorRequired] public string Code { get; set; } = "";
+
+    private readonly List<Entry> entries = [];
+    private string text = "";
+    private CancellationTokenSource? cancellation;
+    private TaskCompletionSource<bool>? choice;
+
+    private bool CanEdit => this.IsInteractive && this.cancellation is null;
+
+    protected override void OnInitialized() => this.Reset();
+
+    private void Reset()
+    {
+        this.text = this.Code.ReplaceLineEndings("\n").TrimEnd();
+        this.entries.Clear();
+    }
+
+    private async Task RunAsync()
+    {
+        if (!this.CanEdit)
+        {
+            return;
+        }
+        using var source = new CancellationTokenSource();
+        this.cancellation = source;
+        this.entries.Clear();
+
+        // The occurs check is on, so that a cyclic term can't freeze the page.
+        var engine = new PrologEngine { OccursCheck = true };
+        var output = new StringWriter();
+        engine.SetOutput(output);
+        var session = new PrologSession(engine) { InputMode = InputMode.Consult };
+        try
+        {
+            // Blazor renders at the first await of an event handler, so the page shows the Stop button before the run starts.
+            await Task.Yield();
+            await PrologScript.RunAsync(session, this.text, output, (kind, line) => this.entries.Add(new(kind, line)), this.AskForNextAnswerAsync, source.Token);
+        }
+        finally
+        {
+            this.cancellation = null;
+        }
+    }
+
+    private async Task<bool> AskForNextAnswerAsync(CancellationToken cancellationToken)
+    {
+        this.choice = new();
+        this.StateHasChanged();
+        try
+        {
+            return await this.choice.Task.WaitAsync(cancellationToken);
+        }
+        finally
+        {
+            this.choice = null;
+        }
+    }
+
+    private void Choose(bool next)
+    {
+        var last = this.entries.FindLastIndex(entry => entry.Kind == ScriptEntryKind.Answer);
+        if (last >= 0)
+        {
+            this.entries[last] = this.entries[last] with { Text = this.entries[last].Text + (next ? " ;" : ".") };
+        }
+        this.choice?.TrySetResult(next);
+    }
+
+    private void Stop() => this.cancellation?.Cancel();
+
+    public void Dispose() => this.cancellation?.Cancel();
+}

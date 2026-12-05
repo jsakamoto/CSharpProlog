@@ -1,0 +1,35 @@
+=== Example 1
+?- depends(my_app, react).
+true
+false.
+?- depends(my_app, lodash).
+false.
+=== Example 2
+?- depends(my_app, Package).
+Package = react
+Package = vite
+false.
+=== Example 3
+?- depends(Who, esbuild).
+Who = vite
+false.
+?- depends(From, To).
+From = my_app, To = react
+From = my_app, To = vite
+From = react, To = scheduler
+From = vite, To = esbuild
+From = vite, To = rollup
+false.
+=== Example 4
+?- depends(my_app, X), depends(X, esbuild).
+X = vite
+false.
+=== Example 5
+?- depends(vite, _).
+true
+true
+false.
+=== Example 6
+?- depends(react, X).
+X = scheduler
+false.

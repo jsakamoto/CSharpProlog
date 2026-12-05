@@ -1,0 +1,61 @@
+=== Example 1
+?- [H | T] = [react, vite, rollup].
+H = react, T = [vite,rollup]
+false.
+?- [A, B | Rest] = [1, 2, 3, 4].
+A = 1, B = 2, Rest = [3,4]
+false.
+?- [X | T] = [only].
+X = only, T = []
+false.
+?- [X | T] = [].
+false.
+=== Example 2
+?- my_member(vite, [react, vite, rollup]).
+true
+false.
+?- my_member(X, [react, vite, rollup]).
+X = react
+X = vite
+X = rollup
+false.
+=== Example 3
+?- my_append([a, b], [c, d], X).
+X = [a,b,c,d]
+false.
+=== Example 4
+?- my_append([a], X, [a, b, c]).
+X = [b,c]
+false.
+?- my_append(X, Y, [1, 2, 3]).
+X = [], Y = [1,2,3]
+X = [1], Y = [2,3]
+X = [1,2], Y = [3]
+X = [1,2,3], Y = []
+false.
+?- my_append(_, [Last], [react, vite, rollup]).
+Last = rollup
+false.
+=== Example 5
+?- length([a, b, c], N).
+N = 3
+false.
+?- reverse([1, 2, 3], R).
+R = [3,2,1]
+false.
+?- nth0(1, [a, b, c], X).
+X = b
+false.
+?- select(b, [a, b, c], R).
+R = [a,c]
+false.
+?- sort([c, a, b, a], S).
+S = [a,b,c]
+false.
+?- length(L, 2).
+L = [_G1,_G2]
+false.
+=== Example 6
+?- my_last([react, vite, rollup], X).
+X = rollup
+false.

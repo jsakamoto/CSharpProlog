@@ -1,0 +1,74 @@
+.cell {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin: 1rem 0 1.5rem;
+    padding: .75rem;
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    background: var(--bg-2);
+}
+
+textarea {
+    padding: .65rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: .4rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: .9rem;
+    line-height: 1.5;
+    field-sizing: content;
+    resize: vertical;
+}
+
+textarea:disabled {
+    opacity: .6;
+}
+
+.cell-buttons {
+    display: flex;
+    gap: .5rem;
+}
+
+/* Laid out from the bottom, so a long transcript stays scrolled to the newest entry. */
+.transcript {
+    display: flex;
+    flex-direction: column-reverse;
+    max-height: 18rem;
+    overflow-y: auto;
+    padding: .5rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: .4rem;
+    background: var(--bg-code);
+}
+
+.transcript pre.entry {
+    margin: 0 0 .25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: .85rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.transcript pre.entry.input {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.transcript pre.entry.message,
+.transcript pre.entry.info {
+    color: var(--muted);
+}
+
+.transcript pre.entry.answer {
+    color: var(--success);
+}
+
+.transcript pre.entry.error {
+    color: var(--error);
+}

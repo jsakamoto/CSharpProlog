@@ -1,0 +1,10 @@
+=== Example 1
+?- likes(Who, prolog).
+Who = alice
+Who = carol
+false.
+=== Example 2
+?- likes(Who, prolog).
+Who = alice
+Who = carol
+false.

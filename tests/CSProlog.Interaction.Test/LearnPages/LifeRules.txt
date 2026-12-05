@@ -1,0 +1,15 @@
+=== Example 1
+?- step([0-1, 1-1, 2-1], G1).
+G1 = [1-0,1-1,1-2]
+false.
+?- step([0-1, 1-1, 2-1], G1), step(G1, G2).
+G1 = [1-0,1-1,1-2], G2 = [0-1,1-1,2-1]
+false.
+=== Example 2
+?- findall(C, born([0-1, 1-1, 2-1], C), _Cs), sort(_Cs, Born).
+Born = [1-0,1-2]
+false.
+=== Example 3
+?- step([0-0, 0-1, 1-0, 1-1], Next).
+Next = [0-0,0-1,1-0,1-1]
+false.

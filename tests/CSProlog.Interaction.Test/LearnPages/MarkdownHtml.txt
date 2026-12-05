@@ -1,0 +1,21 @@
+=== Example 1
+?- phrase(element(p, word(hello)), _Cs), atom_chars(Html, _Cs).
+Html = '<p>hello</p>'
+false.
+?- phrase(element(ul, element(li, word(one))), _Cs), atom_chars(Html, _Cs).
+Html = '<ul><li>one</li></ul>'
+false.
+=== Example 2
+?- sample(_T), md_html(_T, _Html), write(_Html).
+| <h1>Learn Prolog</h1>
+| <p>Prolog turns <strong>Markdown</strong> into <em>HTML</em>.</p>
+| <ul><li>write <code>a &lt; b</code> safely</li><li>in a few rules</li></ul>
+| <h2>What you used</h2>
+| <p>Facts, rules, <strong>recursion</strong>, and <em>grammar rules</em>.</p>
+true
+false.
+=== Example 3
+?- phrase(element(pre, element(code, word('x = 1'))), _Cs), atom_chars(_Html, _Cs), write(_Html).
+| <pre><code>x = 1</code></pre>
+true
+false.

@@ -1,0 +1,50 @@
+=== Example 1
+?- atom_chars('Hi there', Cs).
+Cs = ['H',i,' ',t,h,e,r,e]
+false.
+?- atom_chars(A, [o, k]).
+A = ok
+false.
+?- atom_length('Hello', N).
+N = 5
+false.
+?- atom_concat(abc, def, A).
+A = abcdef
+false.
+=== Example 2
+?- atom_chars('a\nb', Cs).
+Cs = [a,'\n',b]
+false.
+?- X = 'it''s', atom_length(X, N).
+X = 'it\'s', N = 4
+false.
+?- X = 'one \
+two'.
+X = 'one two'
+false.
+=== Example 3
+?- number_chars(N, ['4', '2']).
+N = 42
+false.
+?- number_chars(3.5, Cs).
+Cs = ['3','.','5']
+false.
+=== Example 4
+?- atom_chars('2026', _Cs), phrase(integer(N), _Cs).
+N = 2026
+false.
+?- atom_chars('20x6', _Cs), phrase(integer(N), _Cs).
+false.
+=== Example 5
+?- calc('12 + 30 + 5', V).
+V = 47
+false.
+?- calc('7', V).
+V = 7
+false.
+?- calc('1 + + 2', V).
+false.
+=== Example 6
+?- atom_chars(hello, _Cs), phrase(letters(Ls), _Cs).
+Ls = [h,e,l,l,o]
+false.

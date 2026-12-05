@@ -16,3 +16,6 @@ dist/*
 # JavaScript compiled from TypeScript in the site
 site/CSProlog.Site/**/*.razor.js
 site/CSProlog.Site/**/*.razor.js.map
+
+# Transcripts of the Learn Prolog examples that differ from the expected ones
+tests/CSProlog.Interaction.Test/LearnPages/*.actual.txt

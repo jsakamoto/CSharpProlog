@@ -1,0 +1,4 @@
+=== Example 1
+?- my_maplist(double, [1, 2, 3], L).
+L = [2,4,6]
+false.

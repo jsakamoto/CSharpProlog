@@ -1,0 +1,36 @@
+=== Example 1
+?- needs(my_app, P).
+P = react
+P = vite
+P = scheduler
+P = esbuild
+P = rollup
+P = fsevents
+false.
+=== Example 2
+?- needs(Who, rollup).
+Who = vite
+Who = my_app
+false.
+?- needs(my_app, fsevents).
+true
+false.
+=== Example 3
+?- ancestor(tom, Who).
+Who = bob
+Who = liz
+Who = ann
+Who = pat
+Who = jim
+false.
+?- ancestor(Who, jim).
+Who = pat
+Who = tom
+Who = bob
+false.
+=== Example 4
+?- needs(my_app, P).
+P = react
+P = vite
+P = esbuild
+false.

@@ -1,0 +1,43 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+@inject NavigationManager Navigation
+
+<div class="container learn">
+    <nav class="learn-nav" aria-label="Learn Prolog">
+        @foreach (var group in LearnChapters.All.GroupBy(chapter => chapter.Part))
+        {
+            @if (group.Key != "")
+            {
+                <p class="learn-nav-part">@group.Key</p>
+            }
+            @foreach (var chapter in group)
+            {
+                <NavLink href="@chapter.Href" Match="NavLinkMatch.All">@chapter.Title</NavLink>
+            }
+        }
+    </nav>
+    <div>
+        <article class="markdown-body">
+            @this.Body
+        </article>
+        @{
+            var path = this.Navigation.ToBaseRelativePath(this.Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+            var index = LearnChapters.IndexOf(path);
+        }
+        @if (index >= 0)
+        {
+            <nav class="pager" aria-label="Previous and next pages">
+                @if (index > 0)
+                {
+                    var previous = LearnChapters.All[index - 1];
+                    <a class="pager-previous" href="@previous.Href"><span>Previous</span>@previous.Title</a>
+                }
+                @if (index + 1 < LearnChapters.All.Count)
+                {
+                    var next = LearnChapters.All[index + 1];
+                    <a class="pager-next" href="@next.Href"><span>Next</span>@next.Title</a>
+                }
+            </nav>
+        }
+    </div>
+</div>

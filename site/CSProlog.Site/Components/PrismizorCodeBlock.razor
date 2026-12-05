@@ -1,6 +1,13 @@
-@* Renders the code blocks of the Markdown documents, highlighted by Prismizor. *@
+@* Renders the code blocks of the Markdown documents, highlighted by Prismizor. A "prolog-run" block can be run. *@
 @inject IPrismizorLanguageRegistry LanguageRegistry
-<pre class="language-@this.grammar.Id" @attributes="this.AdditionalAttributes"><code class="language-@this.grammar.Id">@this.highlightedCode</code></pre>
+@if (this.Language == "prolog-run")
+{
+    <PrologCell Code="@this.Code" />
+}
+else
+{
+    <pre class="language-@this.grammar.Id" @attributes="this.AdditionalAttributes"><code class="language-@this.grammar.Id">@this.highlightedCode</code></pre>
+}
 
 @code {
     [Parameter, EditorRequired] public string Code { get; set; } = "";

@@ -1,0 +1,26 @@
+=== Example 1
+?- depends2(my_app, X).
+X = scheduler
+X = esbuild
+X = rollup
+false.
+?- depends2(Who, rollup).
+Who = my_app
+false.
+=== Example 2
+?- uses_build_tool(P).
+P = my_app
+P = vite
+P = vite
+false.
+=== Example 3
+?- direct_build_tool(my_app, Tool).
+Tool = vite
+false.
+?- direct_build_tool(App, esbuild).
+App = vite
+false.
+=== Example 4
+?- depends2(admin, X).
+X = scheduler
+false.

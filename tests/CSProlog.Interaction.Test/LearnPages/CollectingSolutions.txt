@@ -1,0 +1,50 @@
+=== Example 1
+?- findall(P, needs(my_app, P), Ps).
+Ps = [react,vite,scheduler,esbuild,rollup]
+false.
+?- findall(P, needs(my_app, P), Ps), length(Ps, N).
+Ps = [react,vite,scheduler,esbuild,rollup], N = 5
+false.
+?- findall(A-B, depends(A, B), Pairs).
+Pairs = [my_app-react,my_app-vite,react-scheduler,vite-esbuild,vite-rollup]
+false.
+?- findall(P, needs(rollup, P), Ps).
+Ps = []
+false.
+=== Example 2
+?- findall(P, uses_build_tool(P), Ps).
+Ps = [my_app,vite,vite]
+false.
+?- findall(P, uses_build_tool(P), Ps), sort(Ps, Unique).
+Ps = [my_app,vite,vite], Unique = [my_app,vite]
+false.
+=== Example 3
+?- bagof(Name, age(Name, Age), Names).
+Age = 30, Names = [ann,cy]
+Age = 25, Names = [bob]
+false.
+?- setof(Age-Name, age(Name, Age), Pairs).
+Pairs = [25-bob,30-ann,30-cy]
+false.
+=== Example 4
+?- forall(license(_, L), L == mit).
+true
+false.
+=== Example 5
+?- forall(depends(A, B), (write(A), write(' -> '), write(B), nl)).
+| my_app -> react
+| my_app -> vite
+| vite -> rollup
+true
+false.
+=== Example 6
+?- square(3).
+| ###
+| ###
+| ###
+true
+false.
+=== Example 7
+?- findall(P, package(P), _Ps), sort(_Ps, Packages).
+Packages = [esbuild,my_app,react,rollup,scheduler,vite]
+false.

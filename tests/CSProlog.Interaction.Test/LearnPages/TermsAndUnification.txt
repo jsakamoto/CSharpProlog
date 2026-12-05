@@ -1,0 +1,54 @@
+=== Example 1
+?- package(Name, version(Major, _, _), _).
+Name = react, Major = 18
+Name = vite, Major = 5
+Name = rollup, Major = 4
+false.
+?- package(vite, Version, _).
+Version = version(5,4,1)
+false.
+=== Example 2
+?- point(X, 2) = point(1, Y).
+X = 1, Y = 2
+false.
+?- f(X, X) = f(a, b).
+false.
+?- version(M, _, _) = version(18, 2, 0).
+M = 18
+false.
+?- tree(L, 5, R) = tree(leaf, V, tree(leaf, 7, leaf)).
+L = leaf, R = tree(leaf,7,leaf), V = 5
+false.
+=== Example 3
+?- major(version(18, 2, 0), M).
+M = 18
+false.
+?- prerelease(version(0, 9, 1)).
+true
+false.
+?- prerelease(version(18, 2, 0)).
+false.
+=== Example 4
+?- describe(square(3), T).
+T = square_with_side(3)
+false.
+?- describe(Shape, a_point).
+Shape = point
+false.
+=== Example 5
+?- X = 1 + 2.
+X = 1+2
+false.
+?- 1 + 2 = A + B.
+A = 1, B = 2
+false.
+?- 1 + 2 = 3.
+false.
+?- write_canonical(1 + 2 * 3), nl.
+| +(1,*(2,3))
+true
+false.
+=== Example 6
+?- swap(1-2, P).
+P = 2-1
+false.

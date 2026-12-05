@@ -1,0 +1,11 @@
+=== Example 1
+?- doc(_D), member(p(Is), _D), plain_text(Is, T).
+Is = [text('Prolog turns '),strong([text('Markdown')]),text(' into '),em([text('HTML')]),text('.')], T = 'Prolog turns Markdown into HTML.'
+false.
+?- doc(_D), findall(Level-T, (member(h(Level, Is), _D), plain_text(Is, T)), Headings).
+Headings = [1-'Learn Prolog',2-'The is/2 predicate']
+false.
+=== Example 2
+?- doc(_D), findall(H, (member(H, _D), H = h(_, _)), Hs).
+Hs = [h(1,[text('Learn Prolog')]),h(2,[text('Lists')])]
+false.

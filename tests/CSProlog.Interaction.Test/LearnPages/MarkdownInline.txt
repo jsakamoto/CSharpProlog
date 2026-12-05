@@ -1,0 +1,21 @@
+=== Example 1
+?- inline_line('Prolog turns **Markdown** into *HTML*.', I).
+I = [text('Prolog turns '),strong([text('Markdown')]),text(' into '),em([text('HTML')]),text('.')]
+false.
+?- inline_line('write `a < b` safely', I).
+I = [text('write '),code('a < b'),text(' safely')]
+false.
+?- inline_line('**use `is/2`** for math', I).
+I = [strong([text('use '),code('is/2')]),text(' for math')]
+false.
+?- inline_line('2 * 3 is 6', I).
+I = [text('2 '),text(*),text(' 3 is 6')]
+false.
+=== Example 2
+?- sample(_T), md_blocks(_T, Blocks).
+Blocks = [h(1,[text('Learn Prolog')]),p([text('Prolog turns '),strong([text('Markdown')]),text(' into '),em([text('HTML')]),text('.')]),ul([[text('write '),code('a < b'),text(' safely')],[text('in a few rules')]])]
+false.
+=== Example 3
+?- inline_line('see [the docs](docs/cli)', I).
+I = [text('see [the docs](docs/cli)')]
+false.
