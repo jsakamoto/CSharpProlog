@@ -45,6 +45,10 @@ false.
 true
 false.
 === Example 7
-?- findall(P, package(P), _Ps), sort(_Ps, Packages).
-Packages = [esbuild,my_app,react,rollup,scheduler,vite]
+?- needs(my_app, P).
+P = react
+P = vite
+P = scheduler
+P = esbuild
+P = rollup
 false.

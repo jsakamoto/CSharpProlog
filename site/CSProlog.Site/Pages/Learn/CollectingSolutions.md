@@ -121,8 +121,11 @@ depends(react, scheduler).
 depends(vite, esbuild).
 depends(vite, rollup).
 
+needs(A, B) :- depends(A, B).
+needs(A, C) :- depends(A, B), needs(B, C).
+
 package(P) :- depends(P, _).
 package(P) :- depends(_, P).
 
-?- findall(P, package(P), _Ps), sort(_Ps, Packages).
+?- needs(my_app, P).
 ```
