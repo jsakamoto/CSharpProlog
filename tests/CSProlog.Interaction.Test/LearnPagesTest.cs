@@ -75,7 +75,10 @@ public partial class LearnPagesTest
                 case ScriptEntryKind.Input or ScriptEntryKind.Message:
                     break;
                 case ScriptEntryKind.Output:
-                    lines.Add("| " + text.TrimEnd('\n').Replace("\n", "\n| ", StringComparison.Ordinal));
+                    // Normalize first and drop only the last new line, so that blank lines are kept on every platform.
+                    var block = text.ReplaceLineEndings("\n");
+                    if (block.EndsWith('\n')) block = block[..^1];
+                    lines.Add("| " + block.Replace("\n", "\n| ", StringComparison.Ordinal));
                     break;
                 case ScriptEntryKind.Answer:
                     answers++;
