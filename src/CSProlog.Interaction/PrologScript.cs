@@ -5,7 +5,7 @@ namespace CSProlog;
 /// </summary>
 public enum ScriptEntryKind
 {
-    /// <summary>The echo of a clause or a query.</summary>
+    /// <summary>The echo of a query, or of an input to consult that does more than add clauses.</summary>
     Input,
 
     /// <summary>Text written by the program, such as by <c>write/1</c>.</summary>
@@ -26,6 +26,7 @@ public enum ScriptEntryKind
 
 /// <summary>
 /// Runs a text that has clauses and queries, as typing it into the CLI with <c>--input-mode consult</c> does.
+/// The transcript is shorter than the one of the CLI. Clauses that are added in a row make only one line.
 /// </summary>
 public static class PrologScript
 {
@@ -100,18 +101,39 @@ public static class PrologScript
             }
         }
 
+        // Clauses added since the last line of the transcript.
+        var added = 0;
+
+        void FlushAdded()
+        {
+            if (added > 0)
+            {
+                report(ScriptEntryKind.Message, $"Added {added} {(added == 1 ? "clause" : "clauses")}.");
+                added = 0;
+            }
+        }
+
         try
         {
             foreach (var input in Split(text))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var classified = session.Classify(input);
-                report(ScriptEntryKind.Input, classified.IsQuery ? input : $"|: {input}");
                 try
                 {
                     if (!classified.IsQuery)
                     {
                         var result = session.Consult(classified.Text);
+                        // A directive is always echoed, so that the reader can tell what its lines come from.
+                        if (!input.StartsWith(":-", StringComparison.Ordinal)
+                            && result is { Error: null, AddedCount: > 0, RemovedCount: 0 }
+                            && output.GetStringBuilder().Length == 0)
+                        {
+                            added += result.AddedCount;
+                            continue;
+                        }
+                        FlushAdded();
+                        report(ScriptEntryKind.Input, $"|: {input}");
                         FlushOutput();
                         foreach (var message in result.Messages)
                         {
@@ -123,6 +145,8 @@ public static class PrologScript
                         }
                         continue;
                     }
+                    FlushAdded();
+                    report(ScriptEntryKind.Input, input);
                     await using var answers = session.Engine.SolveAsync(classified.Text, cancellationToken).GetAsyncEnumerator(cancellationToken);
                     while (true)
                     {
@@ -141,9 +165,11 @@ public static class PrologScript
                     report(ScriptEntryKind.Error, session.FormatError(exception));
                 }
             }
+            FlushAdded();
         }
         catch (OperationCanceledException)
         {
+            FlushAdded();
             FlushOutput();
             report(ScriptEntryKind.Info, "% Execution aborted");
         }

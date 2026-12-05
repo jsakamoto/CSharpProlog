@@ -30,7 +30,18 @@ public readonly record struct SessionInput(bool IsQuery, string Text);
 /// </summary>
 /// <param name="Messages">Messages about the clauses that were added or removed.</param>
 /// <param name="Error">The Prolog error that stopped consulting, or <see langword="null"/>.</param>
-public sealed record ConsultResult(IReadOnlyList<string> Messages, PrologException? Error);
+public sealed record ConsultResult(IReadOnlyList<string> Messages, PrologException? Error)
+{
+    /// <summary>
+    /// Gets the number of clauses that were added.
+    /// </summary>
+    public int AddedCount { get; init; }
+
+    /// <summary>
+    /// Gets the number of clauses that were removed.
+    /// </summary>
+    public int RemovedCount { get; init; }
+}
 
 /// <summary>
 /// An interactive session with a Prolog engine, shared by the CLI and the playground.
@@ -91,7 +102,8 @@ public sealed class PrologSession
         {
             error = exception;
         }
-        return new(this.Describe(before, this.GetClauses()), error);
+        var messages = this.Describe(before, this.GetClauses(), out var added, out var removed);
+        return new(messages, error) { AddedCount = added, RemovedCount = removed };
     }
 
     /// <summary>
@@ -145,9 +157,11 @@ public sealed class PrologSession
             .ToDictionary(pair => pair.Key, pair => ((UserPredicate)pair.Value).Clauses);
 
     // Compares the clause objects, not their numbers, so that retracting one clause and adding another is told too.
-    private List<string> Describe(Dictionary<PredicateIndicator, ImmutableList<Clause>> before, Dictionary<PredicateIndicator, ImmutableList<Clause>> after)
+    private List<string> Describe(Dictionary<PredicateIndicator, ImmutableList<Clause>> before, Dictionary<PredicateIndicator, ImmutableList<Clause>> after, out int added, out int removed)
     {
         var messages = new List<string>();
+        added = 0;
+        removed = 0;
         foreach (var (indicator, clauses) in after)
         {
             var old = before.GetValueOrDefault(indicator, []);
@@ -156,6 +170,8 @@ public sealed class PrologSession
                 continue;
             }
             var kept = old.Intersect(clauses, ReferenceEqualityComparer.Instance).Count();
+            added += clauses.Count - kept;
+            removed += old.Count - kept;
             if (old.Count > kept)
             {
                 messages.Add(this.Describe(indicator, kept - old.Count));
@@ -169,6 +185,7 @@ public sealed class PrologSession
         {
             if (!after.ContainsKey(indicator) && clauses.Count > 0)
             {
+                removed += clauses.Count;
                 messages.Add(this.Describe(indicator, -clauses.Count));
             }
         }

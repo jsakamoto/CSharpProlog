@@ -34,8 +34,7 @@ public class PrologScriptTest
     {
         var lines = await RunAsync("p(1).\n% A comment before a query.\n?- p(X).\n?- write(hi).");
         lines.Is(
-            "Input: |: p(1).",
-            "Message: Added 1 clause to p/1.",
+            "Message: Added 1 clause.",
             "Input: ?- p(X).",
             "Answer: X = 1",
             "Answer: false.",
@@ -43,6 +42,34 @@ public class PrologScriptTest
             "Output: hi",
             "Answer: true",
             "Answer: false.");
+    }
+
+    [Test]
+    public async Task Run_CountsTheClausesAddedInARowInOneLine()
+    {
+        var lines = await RunAsync("p(1).\np(2).\n% Another predicate.\nq(a).\n?- true.\np(3).");
+        lines.Is(
+            "Message: Added 3 clauses.",
+            "Input: ?- true.",
+            "Answer: true",
+            "Answer: false.",
+            "Message: Added 1 clause.");
+    }
+
+    [Test]
+    public async Task Run_EchoesInputsThatDoMoreThanAddClauses()
+    {
+        var lines = await RunAsync("p(1).\n:- assertz(p(2)).\n:- write(hi).\nq(.\np(3).");
+        lines.Count.Is(8);
+        lines.Take(6).Is(
+            "Message: Added 1 clause.",
+            "Input: |: :- assertz(p(2)).",
+            "Message: Added 1 clause to p/1.",
+            "Input: |: :- write(hi).",
+            "Output: hi",
+            "Input: |: q(.");
+        lines[6].StartsWith("Error: ERROR: syntax error").IsTrue();
+        lines[7].Is("Message: Added 1 clause.");
     }
 
     [Test]

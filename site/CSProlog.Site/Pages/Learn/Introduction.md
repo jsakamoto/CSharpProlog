@@ -32,7 +32,7 @@ likes(carol, prolog).
 
 This is what happens.
 
-1. The lines that don't start with `?-` are **clauses**. C#Prolog adds them to its database one by one, and says so, such as "Added 1 clause to likes/2". Chapter 2 explains what `/2` means.
+1. The lines that don't start with `?-` are **clauses**. C#Prolog adds them to its database one by one, and says how many it added, such as "Added 3 clauses".
 2. A line that starts with `?-` is a **query**, a question. C#Prolog shows the first answer, `Who = alice`.
 3. Prolog may know more answers. Press **Next answer** to see the next one, `Who = carol`. Press **Done** when you have seen enough.
 4. When there are no more answers, Prolog says `false.`
