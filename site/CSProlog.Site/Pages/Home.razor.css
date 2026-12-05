@@ -1,0 +1,74 @@
+.hero {
+    padding: 5rem 0 4rem;
+    background:
+        radial-gradient(60rem 30rem at 85% -10%, var(--tint), transparent 70%),
+        var(--bg);
+}
+
+.eyebrow {
+    margin-bottom: .75rem;
+    color: var(--primary);
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    font-size: .85rem;
+}
+
+.hero h1 {
+    font-size: 3.5rem;
+}
+
+.hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin: 1.75rem 0 1.5rem;
+}
+
+.install {
+    display: inline-block;
+}
+
+.install ::deep pre {
+    margin: 0;
+}
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: 1.25rem;
+    margin-top: 1.5rem;
+}
+
+.feature {
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    background: var(--bg-2);
+}
+
+.feature p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.two-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 2.5rem;
+    align-items: center;
+}
+
+.two-columns ::deep pre {
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    .hero h1 {
+        font-size: 2.5rem;
+    }
+
+    .two-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1,0 +1,30 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+
+<div class="container docs">
+    <nav class="docs-nav" aria-label="Documents">
+        <p class="docs-nav-title">Documents</p>
+        @foreach (var item in pages)
+        {
+            <NavLink href="@item.Href" Match="NavLinkMatch.All">@item.Title</NavLink>
+        }
+    </nav>
+    <article class="markdown-body">
+        @this.Body
+    </article>
+</div>
+
+@code {
+    private sealed record DocPage(string Href, string Title);
+
+    private static readonly DocPage[] pages =
+    [
+        new("docs", "Overview"),
+        new("docs/getting-started", "Getting started"),
+        new("docs/csharp-api", "C# API"),
+        new("docs/prolog-text", "Prolog text"),
+        new("docs/builtin-predicates", "Builtin predicates"),
+        new("docs/cli", "Command line tool"),
+        new("docs/migration", "Moving from version 6"),
+    ];
+}

@@ -180,16 +180,7 @@ internal sealed class Repl
         }
     }
 
-    private void ShowError(PrologException exception)
-    {
-        if (exception is PrologSyntaxException syntax)
-        {
-            var description = ((Compound)((Compound)syntax.ErrorTerm).Arguments[0]).Arguments[0];
-            Console.WriteLine($"ERROR: syntax error: {description} (line {syntax.Line}, column {syntax.Column})");
-            return;
-        }
-        Console.WriteLine($"ERROR: {this.session.Engine.FormatTerm(exception.ErrorTerm)}");
-    }
+    private void ShowError(PrologException exception) => Console.WriteLine(this.session.FormatError(exception));
 
     // Ctrl+C stops a running query. At the prompt, it ends the CLI as usual.
     private void OnCancelKeyPress(object? sender, ConsoleCancelEventArgs e)

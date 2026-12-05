@@ -1,0 +1,29 @@
+.color-mode {
+    display: inline-flex;
+    padding: .2rem;
+    gap: .15rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+}
+
+.color-mode button {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.color-mode button:hover {
+    color: var(--text);
+}
+
+.color-mode button.selected {
+    background: var(--tint);
+    color: var(--primary);
+}

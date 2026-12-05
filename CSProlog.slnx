@@ -6,6 +6,9 @@
     <File Path="src/Directory.Build.props" />
     <File Path="global.json" />
   </Folder>
+  <Folder Name="/site/">
+    <Project Path="site/CSProlog.Site/CSProlog.Site.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/CSProlog/CSProlog.csproj" />
     <Project Path="src/CSProlog.Cli/CSProlog.Cli.csproj" />

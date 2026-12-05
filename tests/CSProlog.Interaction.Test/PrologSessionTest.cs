@@ -78,3 +78,22 @@ public class ConsultErrorTest
         new PrologSession(new PrologEngine()).Consult("p(1).").Error.IsNull();
     }
 }
+
+public class FormatErrorTest
+{
+    [Test]
+    public void SyntaxError()
+    {
+        var session = new PrologSession(new PrologEngine());
+        var error = session.Consult("p(1).\np(2").Error!;
+        session.FormatError(error).Is("ERROR: syntax error: comma_or_close_expected (line 2, column 4)");
+    }
+
+    [Test]
+    public void OtherError()
+    {
+        var session = new PrologSession(new PrologEngine());
+        var error = Assert.Throws<PrologException>(() => session.Engine.Solve("undefined_thing.").ToList())!;
+        session.FormatError(error).Is("ERROR: error(existence_error(procedure,undefined_thing/0),_G1)");
+    }
+}

@@ -1,0 +1,312 @@
+@inherits InteractiveComponentBase
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="playground">
+    <div class="toolbar">
+        <p class="hint">
+            Type clauses to add them to the database. Start a line with <code>?- </code> to run a query.
+            Press Enter after the final period to run, or Shift+Enter for a new line.
+        </p>
+        <div class="toolbar-buttons">
+            <button type="button" class="btn btn-outline btn-small" disabled="@(!this.CanEdit)" @onclick="this.LoadExampleAsync">Load an example</button>
+            <button type="button" class="btn btn-outline btn-small" disabled="@(!this.CanEdit)" @onclick="this.ResetAsync">Reset</button>
+        </div>
+    </div>
+
+    @* The transcript is laid out from the bottom (see the CSS), so it stays scrolled to the newest entry without JavaScript. *@
+    <div class="transcript" aria-live="polite">
+        <div class="transcript-content">
+            @foreach (var entry in this.entries)
+            {
+                <pre class="entry @entry.Kind.ToString().ToLowerInvariant()">@entry.Text</pre>
+            }
+            @if (this.running)
+            {
+                <p class="status">Running...</p>
+            }
+        </div>
+    </div>
+
+    @if (this.running)
+    {
+        <div class="answer-buttons">
+            <button type="button" class="btn btn-outline btn-small" @onclick="this.Stop">Stop</button>
+        </div>
+    }
+    else if (this.answers is not null)
+    {
+        <div class="answer-buttons">
+            <button type="button" class="btn btn-primary btn-small" @onclick="this.NextAnswerAsync">Next answer ( ; )</button>
+            <button type="button" class="btn btn-outline btn-small" @onclick="this.EndQueryAsync">Done ( . )</button>
+        </div>
+    }
+
+    <form class="input-row" @onsubmit="this.SubmitAsync">
+        <span class="prompt" aria-hidden="true">@this.Prompt</span>
+        <label class="visually-hidden" for="playground-input">Prolog input</label>
+        <textarea id="playground-input" @ref="this.inputBox" @bind="this.input" @bind:event="oninput" rows="3" spellcheck="false"
+                  autocomplete="off" disabled="@(!this.CanEdit)" placeholder="human(socrates)."></textarea>
+        <button type="submit" class="btn btn-primary" disabled="@(!this.CanEdit)">Run</button>
+    </form>
+</div>
+
+@code {
+    private enum EntryKind
+    {
+        Input,
+        Output,
+        Message,
+        Answer,
+        Error,
+        Info,
+    }
+
+    private sealed record Entry(EntryKind Kind, string Text);
+
+    private const string Example = """
+        parent(tom, bob).
+        parent(tom, liz).
+        parent(bob, ann).
+        parent(bob, pat).
+        grandparent(X, Z) :- parent(X, Y), parent(Y, Z).
+        """;
+
+    private readonly List<Entry> entries = [];
+    private PrologEngine engine = null!;
+    private PrologSession session = null!;
+    private StringWriter output = null!;
+    private string input = "";
+    private IAsyncEnumerator<TextSolution>? answers;
+    private CancellationTokenSource? queryCancellation;
+    private bool running;
+    private ElementReference inputBox;
+    private IJSObjectReference? module;
+
+    private bool CanEdit => this.IsInteractive && !this.running;
+
+    private string Prompt => this.session.Classify(this.input).IsQuery ? "?-" : "|:";
+
+    protected override void OnInitialized()
+    {
+        this.CreateEngine();
+        this.entries.Add(new(EntryKind.Info, "Welcome to the CSProlog playground. The database is empty."));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                this.module = await this.JS.InvokeAsync<IJSObjectReference>("import", "./Components/Playground.razor.js");
+            }
+            catch (JSException)
+            {
+                // Without the module, the Run button still works. Only the Enter key shortcut is lost.
+                return;
+            }
+            await this.InitializeModuleAsync();
+        }
+    }
+
+    // The occurs check is on, so that a cyclic term such as X = f(X) can't freeze the page.
+    private void CreateEngine()
+    {
+        this.engine = new PrologEngine { OccursCheck = true };
+        this.output = new StringWriter();
+        this.engine.SetOutput(this.output);
+        this.session = new PrologSession(this.engine) { InputMode = InputMode.Consult };
+    }
+
+    private async Task SubmitAsync()
+    {
+        var text = this.input;
+        if (string.IsNullOrWhiteSpace(text) || !this.CanEdit)
+        {
+            return;
+        }
+        await this.EndQueryAsync();
+        this.input = "";
+        var classified = this.session.Classify(text);
+        var echo = text.Trim();
+        this.Add(EntryKind.Input, echo.StartsWith("?-", StringComparison.Ordinal) ? echo : $"{(classified.IsQuery ? "?-" : "|:")} {echo}");
+        if (classified.IsQuery)
+        {
+            await this.StartQueryAsync(classified.Text);
+        }
+        else
+        {
+            this.Consult(classified.Text);
+        }
+    }
+
+    private void Consult(string text)
+    {
+        var result = this.session.Consult(text);
+        this.FlushOutput();
+        foreach (var message in result.Messages)
+        {
+            this.Add(EntryKind.Message, message);
+        }
+        if (result.Error is not null)
+        {
+            this.Add(EntryKind.Error, this.session.FormatError(result.Error));
+        }
+        else if (result.Messages.Count == 0)
+        {
+            this.Add(EntryKind.Message, "true.");
+        }
+    }
+
+    private async Task StartQueryAsync(string query)
+    {
+        try
+        {
+            this.queryCancellation = new CancellationTokenSource();
+            this.answers = this.engine.SolveAsync(query, this.queryCancellation.Token).GetAsyncEnumerator();
+        }
+        catch (PrologException exception)
+        {
+            this.queryCancellation?.Dispose();
+            this.queryCancellation = null;
+            this.Add(EntryKind.Error, this.session.FormatError(exception));
+            return;
+        }
+        await this.MoveToNextAnswerAsync();
+    }
+
+    private async Task NextAnswerAsync()
+    {
+        this.AppendToLastAnswer(" ;");
+        await this.MoveToNextAnswerAsync();
+    }
+
+    private async Task MoveToNextAnswerAsync()
+    {
+        if (this.answers is null)
+        {
+            return;
+        }
+        this.running = true;
+        try
+        {
+            var found = await this.answers.MoveNextAsync();
+            this.FlushOutput();
+            if (found)
+            {
+                this.Add(EntryKind.Answer, this.answers.Current.ToString());
+                return;
+            }
+            this.Add(EntryKind.Answer, "false.");
+            await this.CloseQueryAsync();
+        }
+        catch (PrologException exception)
+        {
+            this.FlushOutput();
+            this.Add(EntryKind.Error, this.session.FormatError(exception));
+            await this.CloseQueryAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            this.FlushOutput();
+            this.Add(EntryKind.Info, "% Execution aborted");
+            await this.CloseQueryAsync();
+        }
+        finally
+        {
+            this.running = false;
+        }
+    }
+
+    private async Task EndQueryAsync()
+    {
+        if (this.answers is null)
+        {
+            return;
+        }
+        this.AppendToLastAnswer(".");
+        await this.CloseQueryAsync();
+    }
+
+    private async Task CloseQueryAsync()
+    {
+        if (this.answers is not null)
+        {
+            await this.answers.DisposeAsync();
+            this.answers = null;
+        }
+        this.queryCancellation?.Dispose();
+        this.queryCancellation = null;
+    }
+
+    private void Stop() => this.queryCancellation?.Cancel();
+
+    private async Task ResetAsync()
+    {
+        await this.CloseQueryAsync();
+        this.CreateEngine();
+        this.Add(EntryKind.Info, "The database was reset.");
+    }
+
+    private async Task LoadExampleAsync()
+    {
+        await this.EndQueryAsync();
+        this.Add(EntryKind.Input, "|: " + Example.Replace("\n", "\n   ", StringComparison.Ordinal));
+        this.Consult(Example);
+        this.input = "?- grandparent(tom, Who).";
+        await this.inputBox.FocusAsync();
+    }
+
+    private async Task InitializeModuleAsync()
+    {
+        try
+        {
+            await this.module!.InvokeVoidAsync("initialize", this.inputBox);
+        }
+        catch (JSException)
+        {
+            // Without it, the Run button still works. Only the Enter key shortcut is lost.
+        }
+    }
+
+    private void AppendToLastAnswer(string text)
+    {
+        var last = this.entries.FindLastIndex(entry => entry.Kind == EntryKind.Answer);
+        if (last >= 0)
+        {
+            this.entries[last] = this.entries[last] with { Text = this.entries[last].Text + text };
+        }
+    }
+
+    private void FlushOutput()
+    {
+        var text = this.output.ToString();
+        if (text.Length > 0)
+        {
+            this.Add(EntryKind.Output, text);
+            this.output.GetStringBuilder().Clear();
+        }
+    }
+
+    private void Add(EntryKind kind, string text)
+    {
+        this.entries.Add(new(kind, text));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        this.queryCancellation?.Cancel();
+        await this.CloseQueryAsync();
+        if (this.module is not null)
+        {
+            try
+            {
+                await this.module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+        }
+    }
+}

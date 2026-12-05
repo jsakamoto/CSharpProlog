@@ -92,6 +92,22 @@ public sealed class PrologSession
         return new(this.Describe(before, this.CountClauses()), error);
     }
 
+    /// <summary>
+    /// Formats a Prolog error for the user, such as <c>ERROR: syntax error: operator_expected (line 1, column 5)</c>.
+    /// </summary>
+    /// <param name="exception">The Prolog error.</param>
+    public string FormatError(PrologException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+        if (exception is PrologSyntaxException syntax
+            && syntax.ErrorTerm is Compound { Name: "error" } error
+            && error.Arguments[0] is Compound { Name: "syntax_error" } formal)
+        {
+            return $"ERROR: syntax error: {formal.Arguments[0]} (line {syntax.Line}, column {syntax.Column})";
+        }
+        return $"ERROR: {this.Engine.FormatTerm(exception.ErrorTerm)}";
+    }
+
     private Dictionary<PredicateIndicator, int> CountClauses()
         => this.Engine.GetPredicates()
             .Where(pair => pair.Value is UserPredicate)

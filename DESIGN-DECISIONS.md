@@ -397,6 +397,15 @@ The CLI uses [PrettyPrompt](https://www.nuget.org/packages/PrettyPrompt/) for li
 - Enter inserts a new line until the input ends with a period, so a query over several lines is one entry in the history. Ctrl+D ends the CLI. Ctrl+C at the prompt clears the input, and Ctrl+C while a query runs stops it.
 - Other candidates were UglyPrompt, InteractiveReadLine, ReadLine (not updated since 2018), and RadLine (still a preview, with no new features accepted).
 
+### The GitHub Pages site (2026-12-04)
+
+- **Structure.** One Blazor WebAssembly app, `site/CSProlog.Site`, has the home page, the playground, and the documents. It is published for GitHub Pages with PublishSPAforGitHubPages.Build, and prerendered at publish time with BlazorWasmPreRendering.Build, so search engines get static HTML.
+- **Documents.** Markdown files in `Pages/Docs`, in English, turned into Razor components by MD2RazorGenerator. Code blocks are highlighted by Prismizor, including Prolog code. The first documents are the overview, getting started, the C# API, Prolog text, the builtin predicates, the command line tool, and moving from version 6.
+- **Look.** Like the ASP.NET Core home page, with its fonts (Open Sans for text, Space Grotesk for headings, under the SIL Open Font License, served from the site) and its purple (`#512bd4`). No CSS framework. The color mode follows the system by default. The user can pick light or dark by hand, and the choice is kept in the local storage, as on the Prismizor home page. The colors of code blocks come from a small CSS file of our own, because the theme files of Prism.js cannot follow a mode picked by hand.
+- **Playground.** It uses `PrologSession` in consult mode with the occurs check on. It shows the added clauses, each answer with "Next answer" and "Done" buttons, `write/1` output, and errors, and it has "Stop", "Load an example", and "Reset" buttons. Enter runs the input when it ends with a period. Otherwise, and with Shift+Enter, it adds a new line. Only this key handling needs JavaScript, so it is in `Playground.razor.ts`, written in TypeScript. The transcript stays scrolled to the newest entry by CSS (`flex-direction: column-reverse`), and the input box gets the focus with `FocusAsync()`, so neither needs JavaScript.
+- **Shared error format.** `PrologSession.FormatError` formats errors the same way for the CLI and the playground.
+- **Deployment.** `.github/workflows/gh-pages.yml` runs only by hand (`workflow_dispatch`). A push trigger for the release branch will be added when version 7 is released.
+
 ## Open questions
 
 None at the moment.

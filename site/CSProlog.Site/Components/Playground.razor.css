@@ -1,0 +1,109 @@
+.playground {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    background: var(--bg-2);
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: .9rem;
+    max-width: 44rem;
+}
+
+.toolbar-buttons,
+.answer-buttons {
+    display: flex;
+    gap: .5rem;
+}
+
+.transcript {
+    display: flex;
+    flex-direction: column-reverse;
+    height: 24rem;
+    overflow-y: auto;
+    padding: .75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: .5rem;
+    background: var(--bg-code);
+    font-family: var(--font-mono);
+    font-size: .9rem;
+}
+
+.entry {
+    margin: 0 0 .35rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: inherit;
+}
+
+.entry.input {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.entry.output {
+    color: var(--text);
+}
+
+.entry.message,
+.entry.info {
+    color: var(--muted);
+}
+
+.entry.answer {
+    color: var(--success);
+}
+
+.entry.error {
+    color: var(--error);
+}
+
+.status {
+    margin: 0;
+    color: var(--muted);
+    font-style: italic;
+}
+
+.input-row {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+}
+
+.prompt {
+    padding-top: .55rem;
+    color: var(--primary);
+    font-family: var(--font-mono);
+    font-weight: 700;
+}
+
+.input-row textarea {
+    flex: 1;
+    min-width: 0;
+    padding: .5rem .75rem;
+    border: 1px solid var(--border);
+    border-radius: .4rem;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: .95rem;
+    resize: vertical;
+}
+
+.input-row textarea:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 0;
+}

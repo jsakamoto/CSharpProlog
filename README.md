@@ -33,6 +33,10 @@ The same is true for the `CSProlog` package on NuGet. Version 7 and later of the
 
 If you build terms only in C# and never read Prolog text, `CSProlog.Core` alone is enough.
 
+## Documentation
+
+The [CSProlog site](https://jsakamoto.github.io/CSharpProlog/) has the documents and a playground, where you can try Prolog in your browser.
+
 ## Installation
 
 Add the `CSProlog` package to your project.

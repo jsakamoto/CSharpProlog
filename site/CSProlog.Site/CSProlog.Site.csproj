@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- The home page, playground, and documents, published to GitHub Pages. -->
+  <PropertyGroup>
+    <RootNamespace>CSProlog.Site</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <BlazorEnableTimeZoneSupport>false</BlazorEnableTimeZoneSupport>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- The pages are prerendered at publish time and shown right away. Controls stay disabled until the app starts. -->
+    <BlazorWasmPrerenderingDeleteLoadingContents>true</BlazorWasmPrerenderingDeleteLoadingContents>
+    <MD2RazorCodeBlockComponent>CSProlog.Site.Components.PrismizorCodeBlock</MD2RazorCodeBlockComponent>
+    <TypeScriptCompileBlocked>false</TypeScriptCompileBlocked>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.0" PrivateAssets="all" />
+    <PackageReference Include="BlazorWasmPreRendering.Build" Version="11.0.0" />
+    <PackageReference Include="PublishSPAforGitHubPages.Build" Version="3.0.3" />
+    <PackageReference Include="MD2RazorGenerator" Version="1.3.1" />
+    <PackageReference Include="Toolbelt.Blazor.Prismizor" Version="2.0.0" />
+    <PackageReference Include="Microsoft.TypeScript.MSBuild" Version="7.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CSProlog.Interaction\CSProlog.Interaction.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TypeScriptSourceMap>false</TypeScriptSourceMap>
+  </PropertyGroup>
+
+  <!-- The JavaScript files compiled from TypeScript don't exist when the project is loaded on a clean checkout,
+       so they are added as content here, after they are compiled. Then they are published as static web assets. -->
+  <Target Name="CompileTypeScriptBeforeStaticWebAssets" BeforeTargets="ResolveProjectStaticWebAssets" DependsOnTargets="RunTscCompile" />
+
+  <Target Name="IncludeTypeScriptOutputs" AfterTargets="RunTscCompile">
+    <ItemGroup>
+      <!-- Relative paths are needed, so that Blazor can find the component of each collocated JS module. -->
+      <_TypeScriptOutputJavaScript Include="@(None->'%(RelativeDir)%(Filename).js')" Condition="'%(Extension)' == '.ts'" />
+      <Content Include="@(_TypeScriptOutputJavaScript)" Exclude="@(Content)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

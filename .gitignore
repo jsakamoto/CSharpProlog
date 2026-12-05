@@ -9,3 +9,10 @@ TestResults/
 # Generated NuGet packages. The folder itself is kept by .gitkeep.
 dist/*
 !dist/.gitkeep
+
+# Browser automation output
+.playwright-mcp/
+
+# JavaScript compiled from TypeScript in the site
+site/CSProlog.Site/**/*.razor.js
+site/CSProlog.Site/**/*.razor.js.map

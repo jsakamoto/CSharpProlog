@@ -1,0 +1,21 @@
+@* Renders the code blocks of the Markdown documents, highlighted by Prismizor. *@
+@inject IPrismizorLanguageRegistry LanguageRegistry
+<pre class="language-@this.grammar.Id" @attributes="this.AdditionalAttributes"><code class="language-@this.grammar.Id">@this.highlightedCode</code></pre>
+
+@code {
+    [Parameter, EditorRequired] public string Code { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Language { get; set; } = "";
+
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private Grammar grammar = PrismizorLanguages.Plain;
+
+    private MarkupString highlightedCode;
+
+    protected override void OnParametersSet()
+    {
+        this.grammar = this.LanguageRegistry.TryGet(this.Language, out var found) ? found : PrismizorLanguages.Plain;
+        this.highlightedCode = new MarkupString(PrismizorHighlighter.Highlight(this.Code, this.grammar, this.LanguageRegistry));
+    }
+}

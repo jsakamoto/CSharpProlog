@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "strict": true,
+    "noEmitOnError": true,
+    "removeComments": true,
+    "sourceMap": false
+  },
+  "include": [ "**/*.ts" ],
+  "exclude": [ "bin", "obj", "node_modules" ]
+}

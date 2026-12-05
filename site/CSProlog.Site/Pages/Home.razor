@@ -1,0 +1,109 @@
+@page "/"
+
+<PageTitle>CSProlog - A Prolog interpreter for .NET</PageTitle>
+
+<section class="hero">
+    <div class="container">
+        <p class="eyebrow">Version 7, rewritten from scratch</p>
+        <h1>Prolog for <span class="gradient-text">.NET</span></h1>
+        <p class="lead">
+            CSProlog is a Prolog interpreter written in C#. Embed Prolog in your C# programs,
+            run it in the browser with Blazor WebAssembly, or use it from the command line.
+        </p>
+        <div class="hero-buttons">
+            <a class="btn btn-primary" href="playground">Try it in your browser</a>
+            <a class="btn btn-outline" href="docs/getting-started">Get started</a>
+        </div>
+        <div class="install"><PrismizorCodeBlock Language="shell" Code="dotnet add package CSProlog" /></div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <h2>Features</h2>
+        <div class="features">
+            @foreach (var feature in features)
+            {
+                <div class="feature">
+                    <h3>@feature.Title</h3>
+                    <p>@feature.Text</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="section section-alt">
+    <div class="container two-columns">
+        <div>
+            <h2>Prolog in a few lines of C#</h2>
+            <p>
+                Consult Prolog text, and run a query. Each solution reads the values of the variables by their names.
+                You can also build terms in C#, without writing Prolog text at all.
+            </p>
+            <p><a href="docs/csharp-api">Read about the C# API</a></p>
+        </div>
+        <PrismizorCodeBlock Language="csharp" Code="@csharpSample" />
+    </div>
+</section>
+
+<section class="section">
+    <div class="container two-columns">
+        <div>
+            <h2>A Prolog console in your terminal</h2>
+            <p>
+                The <code>csprolog</code> command is a .NET tool with an interactive Prolog console, like the top level of other Prolog systems.
+                Run it right away with <code>dnx</code>, without installing it.
+            </p>
+            <p><a href="docs/cli">Read about the command line tool</a></p>
+        </div>
+        <PrismizorCodeBlock Language="shell" Code="@cliSample" />
+    </div>
+</section>
+
+<section class="section section-alt">
+    <div class="container">
+        <h2>Thanks to C#Prolog</h2>
+        <p class="lead">
+            CSProlog started as C#Prolog, which John Pool wrote and improved from 2007 to 2015.
+            Version 7 is a new implementation, but it would not exist without his work and the work of all the contributors of the earlier versions.
+        </p>
+        <p><a href="docs/migration">Read about version 7 and the earlier versions</a></p>
+    </div>
+</section>
+
+@code {
+    private sealed record Feature(string Title, string Text);
+
+    private static readonly Feature[] features =
+    [
+        new("ISO Prolog builtins", "Control constructs, exceptions, arithmetic, findall/3, bagof/3, setof/3, assert and retract, atoms, and lists."),
+        new("Made for C#", "Build terms and run queries with a small C# API. Get each solution as you move through the results with foreach."),
+        new("Runs in the browser", "SolveAsync gives control back from time to time, so a long query never freezes a Blazor WebAssembly page."),
+        new("Prolog text", "Consult Prolog programs, run queries written as text, define operators with op/3, and write grammars with DCG."),
+        new("Safe to stop", "Every query can be cancelled with a CancellationToken. The occurs check can be turned on when you need it."),
+        new("Command line tool", "An interactive console with line editing and history, which can also consult Prolog files."),
+    ];
+
+    private const string csharpSample = """
+        using CSProlog;
+
+        var engine = new PrologEngine();
+        engine.Consult("human(socrates).");
+        engine.Consult("human(plato).");
+        engine.Consult("mortal(X) :- human(X).");
+
+        foreach (var solution in engine.Solve("mortal(Who)."))
+        {
+            Console.WriteLine(solution["Who"]); // socrates, then plato
+        }
+        """;
+
+    private const string cliSample = """
+        $ dnx CSProlog.Cli
+        ?- member(X, [a, b]).
+        X = a ;
+        X = b ;
+        false.
+        """;
+}
