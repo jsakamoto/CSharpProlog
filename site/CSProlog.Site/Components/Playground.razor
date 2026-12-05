@@ -38,8 +38,8 @@
     else if (this.answers is not null)
     {
         <div class="answer-buttons">
-            <button type="button" class="btn btn-primary btn-small" @onclick="this.NextAnswerAsync">Next answer ( ; )</button>
-            <button type="button" class="btn btn-outline btn-small" @onclick="this.EndQueryAsync">Done ( . )</button>
+            <button type="button" class="btn btn-primary btn-small btn-awaiting" @onclick="this.NextAnswerAsync">Next answer ( ; )</button>
+            <button type="button" class="btn btn-outline btn-small btn-awaiting" @onclick="this.EndQueryAsync">Done ( . )</button>
         </div>
     }
 

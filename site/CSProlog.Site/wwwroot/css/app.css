@@ -245,6 +245,24 @@ code {
     font-size: .9rem;
 }
 
+/* A glow that comes and goes on the buttons that a query waits for the user to choose from. */
+.btn-awaiting {
+    animation: btn-awaiting 2s ease-in-out infinite;
+}
+
+@keyframes btn-awaiting {
+    50% {
+        box-shadow: 0 0 .6rem .2rem var(--primary);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-awaiting {
+        animation: none;
+        box-shadow: 0 0 .4rem .1rem var(--primary);
+    }
+}
+
 /* The controls are disabled until the app starts. */
 button:disabled,
 textarea:disabled {
