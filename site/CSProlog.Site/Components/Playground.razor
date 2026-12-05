@@ -20,7 +20,7 @@
         <div class="transcript-content">
             @foreach (var entry in this.entries)
             {
-                <pre class="entry @entry.Kind.ToString().ToLowerInvariant()">@entry.Text</pre>
+                <pre class="entry @entry.Kind.ToString().ToLowerInvariant()">@entry.Display</pre>
             }
             @if (this.running)
             {
@@ -64,7 +64,13 @@
         Trace,
     }
 
-    private sealed record Entry(EntryKind Kind, string Text);
+    private sealed record Entry(EntryKind Kind, string Text)
+    {
+        // The lines of a trace entry. They are joined when the entry is shown, not each time a line is added.
+        public List<string>? Lines { get; init; }
+
+        public string Display => this.Lines is null ? this.Text : string.Join('\n', this.Lines);
+    }
 
     private const string Example = """
         parent(tom, bob).
@@ -273,12 +279,12 @@
     // Puts the trace lines that come one after another into one entry, so that a long trace adds few elements.
     private void AddTraceLine(string line)
     {
-        if (this.entries is [.., { Kind: EntryKind.Trace } last])
+        if (this.entries is [.., { Kind: EntryKind.Trace, Lines: { } lines }])
         {
-            this.entries[^1] = last with { Text = last.Text + "\n" + line };
+            lines.Add(line);
             return;
         }
-        this.Add(EntryKind.Trace, line);
+        this.entries.Add(new(EntryKind.Trace, "") { Lines = [line] });
     }
 
     private void Stop() => this.queryCancellation?.Cancel();
