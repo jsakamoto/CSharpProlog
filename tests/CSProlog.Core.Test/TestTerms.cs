@@ -15,7 +15,7 @@ internal static class TestTerms
 
     public static Compound And(Term left, Term right) => new(",", left, right);
 
-    public static Compound Error(PrologException exception) => exception.ErrorTerm.IsInstanceOf<Compound>();
+    public static Compound Error(this PrologException exception) => exception.ErrorTerm.IsInstanceOf<Compound>();
 
     public static void IsError(this PrologException exception, Term expectedFormal)
     {

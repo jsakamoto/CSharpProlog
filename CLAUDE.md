@@ -19,6 +19,7 @@ The engine and its C# API are being rewritten from scratch, without a deadline. 
 ## Layout
 
 - `src/CSProlog.Core` is the core engine package (`CSProlog.Core`, namespace `CSProlog`). Internal APIs, such as defining builtin predicates and per-engine state, are visible to `tests/CSProlog.Core.Test` through `InternalsVisibleTo`.
+- `src/CSProlog.Syntax` is the parser package (`CSProlog.Syntax`). It reads and writes Prolog text (`Tokenizer`, `PrologReader`, `TermWriter`, `OperatorTable`), translates DCG rules (`Dcg`), and adds `Consult`, `Solve(string)`, and other extension methods in `PrologSyntax`. It uses the internal APIs of the core package through `InternalsVisibleTo`, and keeps its per-engine state in `SyntaxState`. Its tests are in `tests/CSProlog.Syntax.Test`.
 - `tests/CSProlog.Core.Test` holds NUnit tests with ChainingAssertion (`.Is(...)`). `TestTerms` has short helpers to build terms in tests.
 - Builtin predicates are registered in `CoreBuiltins.Register`, grouped by file (`TermBuiltins`, `Arithmetic`, `AllSolutions`, `DatabaseBuiltins`, `AtomBuiltins`, `ListBuiltins`). Control constructs (`,`, `;`, `->`, `\+`, `call/N`, `catch/3`, `findall/3`, `bagof/3`, `setof/3`, and others) are run directly by `Machine.StepCall`, and are registered only so that nobody can redefine them.
 - `PrologEngine.Solve` runs a `Machine`, which keeps goals (`Goal`) and choice points (`ChoicePoint`) in its own data instead of the C# call stack. Bindings and the trail live in `Bindings`, not in `Var`, because terms are immutable.

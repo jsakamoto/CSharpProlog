@@ -23,6 +23,8 @@ internal sealed class PredicateContext(PrologEngine engine, Bindings bindings, C
 
     public bool Unify(Term left, Term right) => bindings.Unify(left, right);
 
+    public bool UnifyWithOccursCheck(Term left, Term right) => bindings.Unify(left, right, occursCheck: true);
+
     public T GetState<T>() where T : class => engine.GetState<T>();
 
     public bool TryGetState<T>([NotNullWhen(true)] out T? state) where T : class => engine.TryGetState(out state);

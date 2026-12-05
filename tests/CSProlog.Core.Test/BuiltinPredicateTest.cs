@@ -82,6 +82,19 @@ public class BuiltinPredicateTest
     }
 
     [Test]
+    public void Expanding_RunsTheGoalItGives()
+    {
+        var engine = new PrologEngine();
+        engine.AddClause(C("num", I(1)));
+        engine.AddClause(C("num", I(2)));
+        engine.DefineExpandingPredicate("my_call", 1, (context, arguments) => arguments[0]);
+        var x = new Var("X");
+
+        engine.Solve(C("my_call", C("num", x))).Select(s => s[x]).Is(I(1), I(2));
+        engine.Solve(And(C("num", x), C("my_call", A("!")))).Select(s => s[x]).Is(I(1), I(2));
+    }
+
+    [Test]
     public void DefinePredicate_Twice_Throws()
     {
         var engine = new PrologEngine();

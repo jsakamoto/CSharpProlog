@@ -34,21 +34,47 @@ internal static class TermWalker
     }
 
     // "resolve" follows bindings at each node; "mapVar" gives the final term for an unbound variable.
+    // A cyclic term, made by X = f(X), throws type_error(acyclic_term) instead of looping forever.
     public static Term Map(Term term, Func<Term, Term> resolve, Func<Var, Term> mapVar)
+        => Map(term, resolve, mapVar, [with(ReferenceEqualityComparer.Instance)]);
+
+    private static Term Map(Term term, Func<Term, Term> resolve, Func<Var, Term> mapVar, HashSet<Var> expanding)
     {
-        term = resolve(term);
+        if (term is not Var variable)
+        {
+            return MapResolved(term, resolve, mapVar, expanding);
+        }
+        var value = resolve(variable);
+        if (value is Var unbound)
+        {
+            return mapVar(unbound);
+        }
+        if (!expanding.Add(variable))
+        {
+            throw PrologErrors.TypeError("acyclic_term", variable);
+        }
+        try
+        {
+            return MapResolved(value, resolve, mapVar, expanding);
+        }
+        finally
+        {
+            expanding.Remove(variable);
+        }
+    }
+
+    private static Term MapResolved(Term term, Func<Term, Term> resolve, Func<Var, Term> mapVar, HashSet<Var> expanding)
+    {
         switch (term)
         {
-            case Var variable:
-                return mapVar(variable);
             case Compound { IsListCell: true } cell:
-                return MapList(cell, resolve, mapVar);
+                return MapList(cell, resolve, mapVar, expanding);
             case Compound compound:
                 var source = compound.ArgumentSpan;
                 var arguments = new Term[source.Length];
                 for (var i = 0; i < source.Length; i++)
                 {
-                    arguments[i] = Map(source[i], resolve, mapVar);
+                    arguments[i] = Map(source[i], resolve, mapVar, expanding);
                 }
                 return Compound.CreateOwned(compound.Name, arguments);
             default:
@@ -56,20 +82,40 @@ internal static class TermWalker
         }
     }
 
-    private static Term MapList(Compound cell, Func<Term, Term> resolve, Func<Var, Term> mapVar)
+    private static Term MapList(Compound cell, Func<Term, Term> resolve, Func<Var, Term> mapVar, HashSet<Var> expanding)
     {
         var items = new List<Term>();
-        Term current = cell;
-        while (current is Compound { IsListCell: true } next)
+        var tailVariables = new List<Var>();
+        try
         {
-            items.Add(Map(next.ArgumentSpan[0], resolve, mapVar));
-            current = resolve(next.ArgumentSpan[1]);
+            Term current = cell;
+            while (current is Compound { IsListCell: true } next)
+            {
+                items.Add(Map(next.ArgumentSpan[0], resolve, mapVar, expanding));
+                current = next.ArgumentSpan[1];
+                if (current is Var tailVariable && resolve(tailVariable) is not Var)
+                {
+                    if (!expanding.Add(tailVariable))
+                    {
+                        throw PrologErrors.TypeError("acyclic_term", tailVariable);
+                    }
+                    tailVariables.Add(tailVariable);
+                    current = resolve(tailVariable);
+                }
+            }
+            var list = Map(current, resolve, mapVar, expanding);
+            for (var i = items.Count - 1; i >= 0; i--)
+            {
+                list = Compound.CreateOwned(Compound.ListCellName, [items[i], list]);
+            }
+            return list;
         }
-        var list = Map(current, resolve, mapVar);
-        for (var i = items.Count - 1; i >= 0; i--)
+        finally
         {
-            list = Compound.CreateOwned(Compound.ListCellName, [items[i], list]);
+            foreach (var tailVariable in tailVariables)
+            {
+                expanding.Remove(tailVariable);
+            }
         }
-        return list;
     }
 }

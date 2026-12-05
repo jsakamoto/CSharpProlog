@@ -8,17 +8,19 @@ internal sealed class Machine : IDisposable
 {
     public const int MaxCallArity = 8;
 
+    private const int StepsBetweenClockChecks = 256;
+
     private static readonly IReadOnlyList<Term> noArguments = [];
     private static readonly Atom failAtom = new("fail");
     private static readonly Atom trueAtom = new("true");
 
     private readonly PrologEngine engine;
-    private readonly Bindings bindings = new();
+    private readonly Bindings bindings;
     private readonly List<ChoicePoint> choicePoints = [];
     private readonly PredicateContext context;
     private readonly CancellationToken cancellationToken;
     private Goal? goals;
-    private bool started;
+    private bool backtrackFirst;
 
     // The goals that follow the work that may throw now. A catch is active while its exit marker is in them.
     private Goal? faultContinuation;
@@ -26,6 +28,7 @@ internal sealed class Machine : IDisposable
     public Machine(PrologEngine engine, Term query, CancellationToken cancellationToken)
     {
         this.engine = engine;
+        this.bindings = new Bindings(engine);
         this.cancellationToken = cancellationToken;
         this.context = new PredicateContext(engine, this.bindings, cancellationToken);
         this.goals = new CallGoal(query, 0, null);
@@ -33,26 +36,38 @@ internal sealed class Machine : IDisposable
 
     public Term ResolveDeep(Term term) => this.bindings.ResolveDeep(term);
 
-    public bool NextSolution()
+    public bool NextSolution() => this.Next(null) == MachineStatus.Solution;
+
+    // Runs until a solution, the end, or the deadline (a Stopwatch timestamp). At the deadline it pauses, and the next call goes on.
+    public MachineStatus Next(long? deadline)
     {
-        if (this.started && !this.BacktrackCatching())
+        if (this.backtrackFirst)
         {
-            return false;
+            this.backtrackFirst = false;
+            if (!this.BacktrackCatching())
+            {
+                return MachineStatus.NoMoreSolutions;
+            }
         }
-        this.started = true;
-        return this.Run();
+        var status = this.Run(deadline);
+        this.backtrackFirst = status == MachineStatus.Solution;
+        return status;
     }
 
     public void Dispose() => this.CutTo(0);
 
-    private bool Run()
+    private MachineStatus Run(long? deadline)
     {
-        while (true)
+        for (var steps = 1; ; steps++)
         {
             this.cancellationToken.ThrowIfCancellationRequested();
             if (this.goals is null)
             {
-                return true;
+                return MachineStatus.Solution;
+            }
+            if (deadline is not null && (steps % StepsBetweenClockChecks) == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= deadline)
+            {
+                return MachineStatus.Paused;
             }
             var goal = this.goals;
             this.goals = goal.Next;
@@ -71,7 +86,7 @@ internal sealed class Machine : IDisposable
             }
             if (!succeeded)
             {
-                return false;
+                return MachineStatus.NoMoreSolutions;
             }
         }
     }
@@ -286,8 +301,15 @@ internal sealed class Machine : IDisposable
             DeterministicBuiltin builtin => builtin.Predicate(this.context, arguments),
             NondeterministicBuiltin builtin => this.CallIterator(builtin, arguments),
             UserPredicate predicate => this.CallClauses(predicate, goal),
+            ExpandingBuiltin builtin => this.CallExpanding(builtin, arguments),
             ControlConstruct => throw new InvalidOperationException($"The control construct {indicator.Name}/{indicator.Arity} must be handled by the machine."),
         };
+    }
+
+    private bool CallExpanding(ExpandingBuiltin builtin, IReadOnlyList<Term> arguments)
+    {
+        this.goals = new CallGoal(builtin.Predicate(this.context, arguments), this.choicePoints.Count, this.goals);
+        return true;
     }
 
     private bool CallIterator(NondeterministicBuiltin builtin, IReadOnlyList<Term> arguments)
@@ -433,4 +455,14 @@ internal sealed class Machine : IDisposable
         }
         this.choicePoints.RemoveRange(height, this.choicePoints.Count - height);
     }
+}
+
+/// <summary>
+/// What <see cref="Machine.Next"/> stopped at.
+/// </summary>
+internal enum MachineStatus
+{
+    Solution,
+    NoMoreSolutions,
+    Paused,
 }

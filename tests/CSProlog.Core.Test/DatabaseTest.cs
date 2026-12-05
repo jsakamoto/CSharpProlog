@@ -156,3 +156,37 @@ public class DatabaseTest
             .IsError(C("type_error", A("predicate_indicator"), A("foo")));
     }
 }
+
+public class DynamicDeclarationTest
+{
+    [Test]
+    public void Dynamic_MakesAnEmptyPredicateThatFails()
+    {
+        var engine = new PrologEngine();
+        engine.Solve(C("dynamic", C("/", A("p"), I(1)))).Count().Is(1);
+        engine.Solve(C("p", new Var("X"))).Count().Is(0);
+        engine.Solve(C("dynamic", C(",", C("/", A("q"), I(0)), C("/", A("r"), I(2))))).Count().Is(1);
+        engine.Solve(A("q")).Count().Is(0);
+        engine.Solve(C("dynamic", Term.CreateList(C("/", A("s"), I(1))))).Count().Is(1);
+        engine.Solve(C("s", I(1))).Count().Is(0);
+    }
+
+    [Test]
+    public void Dynamic_KeepsExistingClauses()
+    {
+        var engine = new PrologEngine();
+        engine.AddClause(C("p", I(1)));
+        engine.Solve(C("dynamic", C("/", A("p"), I(1)))).Count().Is(1);
+        engine.Solve(C("p", I(1))).Count().Is(1);
+    }
+
+    [Test]
+    public void Dynamic_Errors()
+    {
+        var engine = new PrologEngine();
+        Assert.Throws<PrologException>(() => engine.Solve(C("dynamic", C("/", A("true"), I(0)))).ToList())
+            .IsError(C("permission_error", A("modify"), A("static_procedure"), C("/", A("true"), I(0))));
+        Assert.Throws<PrologException>(() => engine.Solve(C("dynamic", A("foo"))).ToList())
+            .IsError(C("type_error", A("predicate_indicator"), A("foo")));
+    }
+}

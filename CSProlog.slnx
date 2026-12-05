@@ -6,8 +6,10 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/CSProlog.Core/CSProlog.Core.csproj" />
+    <Project Path="src/CSProlog.Syntax/CSProlog.Syntax.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CSProlog.Core.Test/CSProlog.Core.Test.csproj" />
+    <Project Path="tests/CSProlog.Syntax.Test/CSProlog.Syntax.Test.csproj" />
   </Folder>
 </Solution>

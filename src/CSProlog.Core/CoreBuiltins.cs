@@ -28,6 +28,7 @@ internal static class CoreBuiltins
         engine.DefineDeterministicPredicate("fail", 0, static (_, _) => false);
         engine.DefineDeterministicPredicate("false", 0, static (_, _) => false);
         engine.DefineDeterministicPredicate("=", 2, static (context, arguments) => context.Unify(arguments[0], arguments[1]));
+        engine.DefineDeterministicPredicate("unify_with_occurs_check", 2, static (context, arguments) => context.UnifyWithOccursCheck(arguments[0], arguments[1]));
         engine.DefineDeterministicPredicate("throw", 1, Throw);
         engine.DefineNondeterministicPredicate("between", 3, Between);
         Arithmetic.Register(engine);
@@ -36,6 +37,7 @@ internal static class CoreBuiltins
         DatabaseBuiltins.Register(engine);
         AtomBuiltins.Register(engine);
         ListBuiltins.Register(engine);
+        FlagBuiltins.Register(engine);
     }
 
     private static bool Throw(PredicateContext context, IReadOnlyList<Term> arguments)

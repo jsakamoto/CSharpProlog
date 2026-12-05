@@ -40,3 +40,11 @@ internal sealed class UserPredicate : PredicateEntry
     // Immutable, so a running call keeps the set of clauses it started with (the logical update view).
     public ImmutableList<Clause> Clauses { get; set; } = [];
 }
+
+/// <summary>
+/// A predicate written in C# that gives a goal to run in its place.
+/// </summary>
+internal sealed class ExpandingBuiltin(ExpandingPredicate predicate) : PredicateEntry
+{
+    public ExpandingPredicate Predicate { get; } = predicate;
+}

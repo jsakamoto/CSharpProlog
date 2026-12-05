@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
 namespace CSProlog;
 
@@ -7,6 +9,9 @@ namespace CSProlog;
 /// </summary>
 public sealed class PrologEngine
 {
+    // How long SolveAsync runs before it gives control back. Short enough to keep a UI smooth.
+    private const long AsyncSliceMilliseconds = 15;
+
     private readonly Dictionary<PredicateIndicator, PredicateEntry> predicates = [];
     private readonly Dictionary<Type, object> states = [];
 
@@ -14,6 +19,12 @@ public sealed class PrologEngine
     /// Initializes a new engine with the core builtin predicates.
     /// </summary>
     public PrologEngine() => CoreBuiltins.Register(this);
+
+    /// <summary>
+    /// Gets or sets whether unification does the occurs check, so that a variable is never bound to a term that contains it.
+    /// It is off by default, as in most Prolog systems. A change takes effect right away, even in a running query.
+    /// </summary>
+    public bool OccursCheck { get; set; }
 
     /// <summary>
     /// Adds a fact, or a rule in the form <c>:-(Head, Body)</c>, to the end of the database.
@@ -34,6 +45,18 @@ public sealed class PrologEngine
     {
         ArgumentNullException.ThrowIfNull(query);
         return this.SolveCore(query, cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs the query and returns its solutions one by one, giving control back to the caller from time to time.
+    /// On a single thread, such as in Blazor WebAssembly, this keeps the UI working during a long query.
+    /// </summary>
+    /// <param name="query">The goal to solve.</param>
+    /// <param name="cancellationToken">A token to stop the query.</param>
+    public IAsyncEnumerable<Solution> SolveAsync(Term query, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        return this.SolveAsyncCore(query, cancellationToken);
     }
 
     internal void AddClause(Term clause, bool atEnd)
@@ -89,6 +112,24 @@ public sealed class PrologEngine
         this.Define(name, arity, new NondeterministicBuiltin(predicate) { IsLibrary = library });
     }
 
+    internal void DefineExpandingPredicate(string name, int arity, ExpandingPredicate predicate)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        this.Define(name, arity, new ExpandingBuiltin(predicate));
+    }
+
+    internal void DeclareDynamic(PredicateIndicator indicator)
+    {
+        if (!this.predicates.TryGetValue(indicator, out var entry) || entry.IsLibrary)
+        {
+            this.predicates[indicator] = new UserPredicate();
+        }
+        else if (entry is not UserPredicate)
+        {
+            throw PrologErrors.PermissionError("modify", "static_procedure", indicator.ToTerm());
+        }
+    }
+
     internal bool TryGetPredicate(PredicateIndicator indicator, [NotNullWhen(true)] out PredicateEntry? entry) => this.predicates.TryGetValue(indicator, out entry);
 
     internal void AddState<T>(T state) where T : class
@@ -120,13 +161,38 @@ public sealed class PrologEngine
         using var machine = new Machine(this, query, cancellationToken);
         while (machine.NextSolution())
         {
-            var values = new Dictionary<Var, Term>(variables.Count);
-            foreach (var variable in variables)
-            {
-                values.Add(variable, machine.ResolveDeep(variable));
-            }
-            yield return new Solution(values);
+            yield return CreateSolution(machine, variables);
         }
+    }
+
+    private async IAsyncEnumerable<Solution> SolveAsyncCore(Term query, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var variables = TermWalker.CollectVariables(query);
+        using var machine = new Machine(this, query, cancellationToken);
+        while (true)
+        {
+            var status = machine.Next(Stopwatch.GetTimestamp() + Stopwatch.Frequency * AsyncSliceMilliseconds / 1000);
+            if (status == MachineStatus.Paused)
+            {
+                await Task.Yield();
+                continue;
+            }
+            if (status == MachineStatus.NoMoreSolutions)
+            {
+                yield break;
+            }
+            yield return CreateSolution(machine, variables);
+        }
+    }
+
+    private static Solution CreateSolution(Machine machine, List<Var> variables)
+    {
+        var values = new Dictionary<Var, Term>(variables.Count);
+        foreach (var variable in variables)
+        {
+            values.Add(variable, machine.ResolveDeep(variable));
+        }
+        return new Solution(values);
     }
 
     private void Define(string name, int arity, PredicateEntry entry)

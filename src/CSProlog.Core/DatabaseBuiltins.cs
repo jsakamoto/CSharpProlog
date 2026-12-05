@@ -14,6 +14,7 @@ internal static class DatabaseBuiltins
         engine.DefineDeterministicPredicate("abolish", 1, Abolish);
         engine.DefineNondeterministicPredicate("clause", 2, Clause);
         engine.DefineNondeterministicPredicate("current_predicate", 1, CurrentPredicate);
+        engine.DefineDeterministicPredicate("dynamic", 1, Dynamic);
     }
 
     private static bool Assert(PredicateContext context, Term clause, bool atEnd)
@@ -104,6 +105,33 @@ internal static class DatabaseBuiltins
                 yield return context.Unify(pattern, indicator.ToTerm());
             }
         }
+    }
+
+    // Accepts one indicator, a conjunction of them, or a list of them, such as dynamic((p/1, q/2)).
+    private static bool Dynamic(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var pending = new Stack<Term>();
+        pending.Push(arguments[0]);
+        while (pending.TryPop(out var item))
+        {
+            switch (context.Resolve(item))
+            {
+                case Compound { Name: ",", ArgumentSpan.Length: 2 } conjunction:
+                    pending.Push(conjunction.ArgumentSpan[1]);
+                    pending.Push(conjunction.ArgumentSpan[0]);
+                    break;
+                case Compound { IsListCell: true } cell:
+                    pending.Push(cell.ArgumentSpan[1]);
+                    pending.Push(cell.ArgumentSpan[0]);
+                    break;
+                case Atom { Name: Atom.EmptyListName }:
+                    break;
+                case var indicator:
+                    context.Engine.DeclareDynamic(RequirePredicateIndicator(context, indicator));
+                    break;
+            }
+        }
+        return true;
     }
 
     private static PredicateIndicator RequirePredicateIndicator(PredicateContext context, Term term)

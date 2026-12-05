@@ -10,6 +10,7 @@ Add an entry when a decision is made. Write what was decided and, if it was give
 - **Target the latest .NET and C#.** The target is the latest .NET and C# as of December 2026, which are .NET 11 and C# 15. Use new language and runtime features actively.
 - **Design from scratch.** The rewrite is designed from a clean slate. The current code in this repository is not a model to follow.
 - **Avoid global state.** Avoid anything that works like a global variable, such as static mutable fields or registries shared by the whole process.
+- **Works in Blazor WebAssembly.** The packages are also used inside Blazor WebAssembly. A GitHub Pages site is planned, with an introduction page, a playground (a CLI-like page where each line of Prolog text is passed to the engine and the results pile up), and help documents. So the packages must not depend on the file system, must work with trimming, and must not need reflection.
 
 ## Decisions
 
@@ -182,7 +183,8 @@ Builtin predicates are written in C#, even ones that could be written in Prolog,
 Async support will surely be needed. The plan is to make the engine ready for it now, and to add the async APIs later.
 
 - **Now.** The engine does not run Prolog by C# recursive calls. It keeps the goals and choice points in its own data structures and runs them in one loop. So it can pause at any predicate call and resume later. This also avoids a C# stack overflow on deep Prolog recursion.
-- **Later.** An API to define async predicates, and a query method that returns `IAsyncEnumerable<Solution>`. Adding them is not a breaking change. The predicate API is internal at first, and the async query method is a new method.
+- **Later.** An API to define async predicates. Adding it is not a breaking change, because the predicate API is internal at first.
+- **Added on 2026-12-04.** `PrologEngine.SolveAsync` returns `IAsyncEnumerable<Solution>`. It runs the machine for about 15 milliseconds, then gives control back with `await Task.Yield()`, so that on a single thread (as in Blazor WebAssembly) the UI keeps working and a stop button can cancel the query. It was added before the parser package because of the Blazor WebAssembly use.
 - If the engine were built on C# recursive calls, it could not pause while it waits for an async predicate. Adding async later would then mean rebuilding the engine core.
 
 ### Prolog text is handled by a separate package (2026-12-04)
@@ -309,6 +311,38 @@ These were decided by Claude while implementing, without stopping to ask.
 - **Characters are code points.** Lengths and positions in atom predicates count Unicode code points, so an emoji counts as one character.
 - **Numbers from text.** `number_codes/2` and `number_chars/2` read integers such as `42`, `-7`, `0x1F`, `0o17`, and `0b101`, after optional leading layout. Other text throws `syntax_error(illegal_number)`.
 
+### The parser package (2026-12-04)
+
+These were decided by Claude while implementing the parser package, without stopping to ask.
+
+- **Name.** The package is `CSProlog.Syntax`. Its public types are in the namespace `CSProlog`, like the core package.
+- **Public API.** Extension methods on `PrologEngine` in the class `PrologSyntax`. `Consult(string)`, `Solve(string)`, `SolveAsync(string)`, `FormatTerm(Term, bool quoted)`, and `SetOutput(TextWriter)`. `Solve(string)` returns `TextSolution`, which reads values by variable name, lists the visible variable names (names that start with `_` are hidden), and has `ToString()` such as `X = 1, Y = f(_G1)`.
+- **Registration.** The first call of any of these methods adds the syntax state and the predicates of the package to that engine. No separate registration call is needed for now. A public registration method can be added later without a breaking change.
+- **Output.** `write/1`, `writeq/1`, `print/1`, `write_canonical/1`, `write_term/2`, `nl/0`, and `tab/1` write to one `TextWriter` per engine. It is `Console.Out` until `SetOutput` changes it. There are no streams yet.
+- **No `read/1` yet.** It was planned for this package, but it needs input streams, which do not exist yet.
+- **Directives.** `Consult` runs `:- Goal` and `?- Goal` once while reading. A failing directive throws a `PrologException` with the ball `directive_failed(Goal)`. `:- initialization(Goal)` runs after the whole text is read. `dynamic/1` and `discontiguous/1` are accepted.
+- **DCG.** `Head --> Body` rules are translated into clauses, with `phrase/2` and `phrase/3`. Pushback (`Head, List --> Body`) is not supported yet.
+- **Tokens.** Variables start with an ASCII uppercase letter or `_`, followed by ASCII letters, digits, or `_`, the same rule as `Var`. Unquoted atoms can use Unicode letters, such as `café`. Integers can be written as `42`, `0x1F`, `0o17`, `0b101`, and `0'a`. Double-quoted text, back-quoted text, and floats are syntax errors for now.
+- **`|` as an infix operator.** `(a | b)` is read as `;(a, b)`.
+- **Writing.** Operators are written without spaces, except alphanumeric ones such as `mod`, and a space is added only where two tokens would run together, such as `1- -1`. Unbound variables are written as `_G1`, `_G2`, and so on.
+
+### Core additions for the parser package (2026-12-04)
+
+- **Expanding predicates.** A new internal kind of C# predicate gives a goal to run in its place, like `call/1`. The parser package uses it for `phrase/2` and `phrase/3`.
+- **`dynamic/1`.** It is in the core package. It makes a predicate with no clauses, so a call fails instead of throwing `existence_error`.
+- **Cyclic terms.** By default, unification has no occurs check, as in ISO Prolog, so `X = f(X)` makes a cyclic term. Copying or resolving such a term (for example, reading the solution) throws `type_error(acyclic_term, X)`, instead of overflowing the C# stack, which would end the whole process. `unify_with_occurs_check/2` is added.
+
+### The occurs check can be turned on and off (2026-12-04)
+
+The user chooses whether unification does the occurs check, because it costs speed.
+
+- `PrologEngine.OccursCheck` turns it on and off from C#. It is off by default, as in most Prolog systems.
+- `set_prolog_flag(occurs_check, true)` and `current_prolog_flag/2` do the same from Prolog. Prolog flags were added for this, with the read-only flags `bounded`, `max_arity`, and `integer_rounding_function`.
+- A change takes effect right away, even in a running query. Every unification reads the setting, including clause heads, `=/2`, and unification inside C# predicates.
+- When it is off, the cost is one check of a boolean value for each unification. When it is on, each binding of a variable also checks that the variable does not occur in the term.
+- The playground can turn it on to be safe from cyclic terms.
+- The SWI-Prolog value `error`, which throws an error instead of failing, can be added later without a breaking change.
+
 ## Open questions
 
 The CLI questions below are put off until the work on the CLI starts. Decide them at that point.
@@ -322,6 +356,7 @@ The CLI questions below are put off until the work on the CLI starts. Decide the
 
 Limits of the current implementation that are known and not fixed yet. Remove an item when it is fixed.
 
-- **Deeply nested terms that are not lists.** Copying or resolving a term, such as reading the value of a solution or renaming a clause, walks the term by C# recursion (`TermWalker.Map`). Lists are handled by a loop, so long lists are safe. But a term nested very deeply in another way, such as `s(s(s(...)))` with tens of thousands of levels, can overflow the C# stack.
+- **Deeply nested terms that are not lists.** Copying or resolving a term, such as reading the value of a solution or renaming a clause, walks the term by C# recursion (`TermWalker.Map`). Reading and writing Prolog text in the parser package (`PrologReader` and `TermWriter`) also use recursion. Lists are handled by a loop, so long lists are safe. But a term nested very deeply in another way, such as `s(s(s(...)))` with tens of thousands of levels, can overflow the C# stack.
 - **Deeply nested arithmetic expressions.** `is/2` and the arithmetic comparisons evaluate an expression by C# recursion (`Arithmetic.Evaluate`). An expression nested tens of thousands of levels deep can overflow the C# stack. This is the same kind of problem as the item above.
 - **`select/3` with two partial lists.** `select(X, List, Rest)` works when `List` or `Rest` is a proper list. When both are partial lists, it throws `instantiation_error`, while other Prolog systems give an endless series of answers.
+- **Other operations on cyclic terms.** Only copying and resolving detect cyclic terms. Unifying two cyclic terms, comparing them, or walking a cyclic list (for example `length/2` on `L = [a|L]`) can run forever. Turning on the occurs check (`PrologEngine.OccursCheck`) prevents cyclic terms entirely.

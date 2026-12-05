@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CSProlog</RootNamespace>
+    <PackageId>CSProlog.Syntax</PackageId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CSProlog.Syntax.Test" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CSProlog.Core\CSProlog.Core.csproj" />
+  </ItemGroup>
+
+</Project>

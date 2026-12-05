@@ -3,7 +3,7 @@ namespace CSProlog;
 /// <summary>
 /// The variable bindings of one running query, with a trail to undo them on backtracking.
 /// </summary>
-internal sealed class Bindings
+internal sealed class Bindings(PrologEngine engine)
 {
     private readonly Dictionary<Var, Term> values = [with(ReferenceEqualityComparer.Instance)];
     private readonly List<Var> trail = [];
@@ -67,9 +67,11 @@ internal sealed class Bindings
         this.trail.RemoveRange(mark, this.trail.Count - mark);
     }
 
-    // Leaves no bindings behind when it fails.
-    public bool Unify(Term left, Term right)
+    // Leaves no bindings behind when it fails. With the occurs check, a variable is never bound to a term that contains it.
+    // Without "occursCheck", the engine setting decides, read on every call so that a change takes effect right away.
+    public bool Unify(Term left, Term right, bool? occursCheck = null)
     {
+        var check = occursCheck ?? engine.OccursCheck;
         var mark = this.Mark;
         this.pending.Clear();
         this.pending.Push((left, right));
@@ -81,12 +83,12 @@ internal sealed class Bindings
             {
                 continue;
             }
-            if (a is Var variableA)
+            if (a is Var variableA && (!check || !this.Occurs(variableA, b)))
             {
                 this.Bind(variableA, b);
                 continue;
             }
-            if (b is Var variableB)
+            if (b is Var variableB && (!check || !this.Occurs(variableB, a)))
             {
                 this.Bind(variableB, a);
                 continue;
@@ -106,6 +108,27 @@ internal sealed class Bindings
             }
         }
         return true;
+    }
+
+    private bool Occurs(Var variable, Term term)
+    {
+        var pending = new Stack<Term>();
+        pending.Push(term);
+        while (pending.TryPop(out var current))
+        {
+            switch (this.Resolve(current))
+            {
+                case Var other when ReferenceEquals(other, variable):
+                    return true;
+                case Compound compound:
+                    foreach (var argument in compound.ArgumentSpan)
+                    {
+                        pending.Push(argument);
+                    }
+                    break;
+            }
+        }
+        return false;
     }
 
     private void Bind(Var variable, Term value)
