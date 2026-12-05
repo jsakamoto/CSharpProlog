@@ -14,10 +14,12 @@
     <PackageOutputPath>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..', 'dist'))</PackageOutputPath>
     <Copyright>Copyright © 2026 J.Sakamoto, Mozilla Public License 2.0</Copyright>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>nupkg-icon.png</PackageIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="True" PackagePath="\" Visible="False" />
+    <None Include="$(MSBuildThisFileDirectory)../.assets/nupkg-icon.png" Pack="True" PackagePath="\" Visible="False" />
   </ItemGroup>
 
   <!-- Puts only the newest version block of RELEASE-NOTES.txt into the package. -->
