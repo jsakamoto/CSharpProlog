@@ -1,6 +1,6 @@
 ---
 url: /docs/csharp-api
-title: C# API - CSProlog
+title: C# API - C#Prolog
 $layout: CSProlog.Site.Layout.DocsLayout
 ---
 # C# API

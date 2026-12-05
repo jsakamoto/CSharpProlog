@@ -1,6 +1,6 @@
 ---
 url: /docs/cli
-title: Command line tool - CSProlog
+title: Command line tool - C#Prolog
 $layout: CSProlog.Site.Layout.DocsLayout
 ---
 # Command line tool

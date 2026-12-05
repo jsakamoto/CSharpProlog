@@ -1,11 +1,11 @@
 ---
 url: /docs
-title: Overview - CSProlog
+title: Overview - C#Prolog
 $layout: CSProlog.Site.Layout.DocsLayout
 ---
 # Overview
 
-CSProlog is a Prolog interpreter for .NET, written in C#. Version 7 is a complete rewrite with a new design for modern .NET.
+C#Prolog (`CSProlog` on NuGet) is a Prolog interpreter for .NET, written in C#. Version 7 is a complete rewrite with a new design for modern .NET.
 
 ## Packages
 
@@ -23,7 +23,7 @@ If you build terms only in C# and never read Prolog text, `CSProlog.Core` alone 
 - [Getting started](docs/getting-started) shows how to install the package and run your first query.
 - [C# API](docs/csharp-api) explains the engine, the term types, and how to run queries from C#.
 - [Prolog text](docs/prolog-text) explains how to consult Prolog text and run queries written as text.
-- [Builtin predicates](docs/builtin-predicates) lists the predicates that CSProlog has.
+- [Builtin predicates](docs/builtin-predicates) lists the predicates that C#Prolog has.
 - [Command line tool](docs/cli) explains the `csprolog` command.
 - [Moving from version 6](docs/migration) explains what changed from the earlier versions.
 

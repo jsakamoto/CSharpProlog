@@ -1,6 +1,6 @@
 ---
 url: /docs/getting-started
-title: Getting started - CSProlog
+title: Getting started - C#Prolog
 $layout: CSProlog.Site.Layout.DocsLayout
 ---
 # Getting started
@@ -54,5 +54,5 @@ Console.WriteLine(solution); // Who = ann
 
 ## Try it without writing code
 
-- The [playground](./#try-it) on the home page runs CSProlog in your browser.
+- The [playground](./#try-it) on the home page runs C#Prolog in your browser.
 - The [command line tool](docs/cli) gives you an interactive Prolog console in your terminal.

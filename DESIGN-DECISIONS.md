@@ -406,6 +406,16 @@ The CLI uses [PrettyPrompt](https://www.nuget.org/packages/PrettyPrompt/) for li
 - **Shared error format.** `PrologSession.FormatError` formats errors the same way for the CLI and the playground.
 - **Deployment.** `.github/workflows/gh-pages.yml` runs only by hand (`workflow_dispatch`). A push trigger for the release branch will be added when version 7 is released.
 
+### How the name is written (2026-12-05)
+
+The name follows the way John Pool used it in the original versions.
+
+- **C#Prolog** is the name people read, with no space. It is used in page titles, the header of the site, the README, the documents, and the CLI banner. John Pool wrote it this way in his documents, in the copyright line of every source file, and in the banner of his consoles.
+- **CSProlog** is used for identifiers, such as the NuGet package IDs, the namespace, the assembly names, and the `csprolog` command. John Pool also used `CsProlog` for file names, such as `CsProlog.dll`, where `#` cannot be used.
+- **CSharpProlog** is used only in the URL of the GitHub repository and its site. John Pool created the repository with that name in 2015.
+- "Prolog for .NET" on the home page is a tagline beside the name, not a name.
+- Search engines often ignore `#`, so "C#Prolog" can be read as "C Prolog", and C-Prolog is a different, older Prolog system. So the first mention on a page says "C#Prolog (`CSProlog` on NuGet)" where it fits, and the meta description of the site lists all three spellings. Hashtags use `#CSharpProlog`.
+
 ### Debugging: the engine reports, the host decides (2026-12-04)
 
 Debugging must not assume a CLI. Printing each step, stopping, and waiting for a key make sense only in a console, not in a C# app or a Blazor page that embeds the engine.

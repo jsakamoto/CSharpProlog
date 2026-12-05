@@ -1,6 +1,6 @@
 ---
 url: /docs/prolog-text
-title: Prolog text - CSProlog
+title: Prolog text - C#Prolog
 $layout: CSProlog.Site.Layout.DocsLayout
 ---
 # Prolog text

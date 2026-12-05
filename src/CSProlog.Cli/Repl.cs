@@ -32,7 +32,7 @@ internal sealed class Repl
             }
             if (this.interactive)
             {
-                Console.WriteLine($"CSProlog {Program.Version}");
+                Console.WriteLine($"C#Prolog {Program.Version}");
                 Console.WriteLine("Type \"halt.\" to exit.");
             }
             while (await this.ReadInputAsync(editor) is ({ } input, var promptCancellation))

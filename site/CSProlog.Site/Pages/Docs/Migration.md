@@ -1,11 +1,11 @@
 ---
 url: /docs/migration
-title: Moving from version 6 - CSProlog
+title: Moving from version 6 - C#Prolog
 $layout: CSProlog.Site.Layout.DocsLayout
 ---
 # Moving from version 6
 
-CSProlog version 7 is a complete rewrite, written from scratch. It keeps the name, but it is a different library from version 6 and earlier.
+C#Prolog version 7 is a complete rewrite, written from scratch. It keeps the name, but it is a different library from version 6 and earlier.
 
 ## What changed
 
@@ -46,6 +46,6 @@ The source code of version 6 and earlier, with its whole commit history, stays a
 
 ## Thanks
 
-CSProlog started as C#Prolog, a Prolog interpreter that John Pool of Amersfoort, the Netherlands, wrote and improved from 2007 to 2015. In 2015, J. Sakamoto imported it into GitHub, and published versions 5 and 6 on NuGet. Josh Ahlstrom, @michelvosje, and many other people helped along the way.
+C#Prolog was first written by John Pool of Amersfoort, the Netherlands, who improved it from 2007 to 2015. In 2015, J. Sakamoto imported it into GitHub, and published versions 5 and 6 on NuGet as the `CSProlog` package. Josh Ahlstrom, @michelvosje, and many other people helped along the way.
 
 Version 7 is a new implementation, but it would not exist without all this work. Many thanks to John Pool, and to all the contributors of the earlier versions.

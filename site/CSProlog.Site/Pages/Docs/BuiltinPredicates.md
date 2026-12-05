@@ -1,6 +1,6 @@
 ---
 url: /docs/builtin-predicates
-title: Builtin predicates - CSProlog
+title: Builtin predicates - C#Prolog
 $layout: CSProlog.Site.Layout.DocsLayout
 ---
 # Builtin predicates

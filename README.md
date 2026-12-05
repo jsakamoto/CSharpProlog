@@ -1,12 +1,12 @@
-# CSharpProlog [![NuGet Package](https://img.shields.io/nuget/v/CSProlog.svg)](https://www.nuget.org/packages/CSProlog/)
+# C#Prolog [![NuGet Package](https://img.shields.io/nuget/v/CSProlog.svg)](https://www.nuget.org/packages/CSProlog/)
 
-A Prolog interpreter written in C#, for .NET.
+A Prolog interpreter written in C#, for .NET. It is published on NuGet as `CSProlog`.
 
 ## About v7
 
-CSharpProlog v7 is a complete rewrite, written from scratch.
+C#Prolog v7 is a complete rewrite, written from scratch.
 
-It keeps the name CSharpProlog, but it is a different library from v6 and earlier. The engine, the term types, and the C# API were designed again for modern .NET. It does not contain the code of the old implementation, and it is not compatible with the old API. Code that uses v6 or earlier needs changes to move to v7.
+It keeps the name C#Prolog, but it is a different library from v6 and earlier. The engine, the term types, and the C# API were designed again for modern .NET. It does not contain the code of the old implementation, and it is not compatible with the old API. Code that uses v6 or earlier needs changes to move to v7.
 
 The old implementation is not gone. Its source code and its whole commit history, including the work of John Pool, stay available on the [`vnext/master`](https://github.com/jsakamoto/CSharpProlog/tree/vnext/master) branch and in the other branches of this repository. Its documents are kept in the [legacy](legacy) folder of this branch.
 
@@ -35,7 +35,7 @@ If you build terms only in C# and never read Prolog text, `CSProlog.Core` alone 
 
 ## Documentation
 
-The [CSProlog site](https://jsakamoto.github.io/CSharpProlog/) has the documents and a playground, where you can try Prolog in your browser.
+The [C#Prolog site](https://jsakamoto.github.io/CSharpProlog/) has the documents and a playground, where you can try Prolog in your browser.
 
 ## Installation
 
@@ -134,7 +134,7 @@ dotnet test
 
 ## History and acknowledgments
 
-CSharpProlog started as C#Prolog, a Prolog interpreter that John Pool of Amersfoort, the Netherlands, wrote and improved from 2007 to 2015. It grew into a reliable and fairly fast interpreter, with a command line interface, DCG, XML and JSON predicates, SQL predicates, and much more. Version 4.1, released in September 2015, was his last version.
+C#Prolog was first written by John Pool of Amersfoort, the Netherlands, who improved it from 2007 to 2015. It grew into a reliable and fairly fast interpreter, with a command line interface, DCG, XML and JSON predicates, SQL predicates, and much more. Version 4.1, released in September 2015, was his last version.
 
 In 2015, J. Sakamoto imported C#Prolog 4.1 into this GitHub repository and continued to maintain it. Versions 5 and 6 were published on NuGet as the `CSProlog` package, with support for .NET Standard and .NET Core.
 
