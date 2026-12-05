@@ -1,8 +1,34 @@
 .hero {
+    position: relative;
+    isolation: isolate;
     padding: 5rem 0 4rem;
     background:
         radial-gradient(60rem 30rem at 85% -10%, var(--tint), transparent 70%),
         var(--bg);
+}
+
+/* A square picture as high as the section, which fades out toward the text on the left.
+   Its right end is that of the content of .container, whose width is 1140px. In the light mode, a veil makes it pale. */
+.hero::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    right: calc(max(0px, (100% - 1140px) / 2) + 1rem);
+    aspect-ratio: 1;
+    max-width: 100%;
+    background:
+        linear-gradient(light-dark(rgb(250 250 250 / 40%), transparent) 0 100%),
+        url("hero-background.webp") right center / cover no-repeat;
+    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 15%) 16%, rgb(0 0 0 / 50%) 33%, rgb(0 0 0 / 85%) 49%, black 65%);
+}
+
+/* The text makes room for the words in the picture. */
+@media (min-width: 901px) {
+    .hero .lead {
+        max-width: min(46rem, calc(100% - 31rem));
+    }
 }
 
 .hero-title {
@@ -130,6 +156,11 @@
 }
 
 @media (max-width: 900px) {
+    /* There is no room beside the text. */
+    .hero::after {
+        display: none;
+    }
+
     .hero h1 {
         font-size: 2.5rem;
     }
