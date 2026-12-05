@@ -1,12 +1,15 @@
 v.7.0.0
-- Feature: Rewrote C#Prolog from scratch with a new, modern design for .NET 11. This version is not compatible with the API of version 6 and earlier.
-- Feature: Split the library into two packages, CSProlog.Core (the engine) and CSProlog.Syntax (reading and writing Prolog text). The CSProlog package brings in both.
+- Feature: Rewrote C#Prolog from scratch for .NET 11, now under the Mozilla Public License 2.0. The API is not compatible with version 6 and earlier.
+- Obsolete: Removed many predicates of version 6, such as the SQL, XML, JSON, and date and time predicates. Version 7 starts with the core of ISO Prolog.
+- Feature: Split the library into CSProlog.Core (the engine) and CSProlog.Syntax (reading and writing Prolog text). The CSProlog package brings in both.
 - Feature: Added a C# API to build terms and run queries without writing Prolog text.
-- Feature: Added SolveAsync, which gives control back to the caller during a long query, so that the UI keeps working in Blazor WebAssembly.
+- Feature: Added SolveAsync, which keeps the UI working during a long query, such as in Blazor WebAssembly.
 - Feature: Added cancellation of a running query with a CancellationToken.
+- Feature: Provided the main ISO Prolog predicates for control, exceptions, collecting solutions, the database, atoms, and lists.
+- Feature: Provided integers of any size, and floating point numbers with functions such as sqrt, sin, round, and pi.
+- Feature: Provided reading and writing of Prolog text, with user-defined operators (op/3) and DCG rules.
+- Feature: Added the double_quotes flag, which reads text such as "abc" as character codes (default), chars, or an atom.
 - Feature: Added the occurs check, which can be turned on and off from C# or with set_prolog_flag/2.
-- Feature: Added the csprolog command line tool (the CSProlog.Cli package), an interactive Prolog console that can also consult Prolog files.
-- Feature: Added tracing. The engine reports each step of a call to the Tracer property, and trace/0, notrace/0, spy/1, and nospy/1 choose which calls are reported. The command line tool steps through them, and the playground shows them.
-- Feature: Added listing/0 and listing/1.
-- Feature: Added floating point numbers, with the Float term type, float literals such as 1.5 and 1.0e10, the / and ** operators, and functions such as sqrt, sin, round, and pi.
-- Feature: Added double-quoted text such as "abc". It is read as a list of character codes by default, and the double_quotes flag can change it to a list of chars or an atom.
+- Feature: Added tracing with trace/0, spy/1, and the Tracer property of the engine, and the listing/0 and listing/1 predicates.
+- Feature: Added the csprolog command line tool (the CSProlog.Cli package), a Prolog console that can consult files and trace step by step.
+- Feature: Added a website with documents, a playground, and a Learn Prolog tutorial (https://jsakamoto.github.io/CSharpProlog/).
