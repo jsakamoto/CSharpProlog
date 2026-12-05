@@ -7,6 +7,7 @@
         <p class="hint">
             Type clauses to add them to the database. Start a line with <code>?- </code> to run a query.
             Press Enter after the final period to run, or Shift+Enter for a new line.
+            After an answer, enter <code>;</code> for the next answer, or <code>.</code> to finish the query.
         </p>
         <div class="toolbar-buttons">
             <button type="button" class="btn btn-outline btn-small" disabled="@(!this.CanEdit)" @onclick="this.LoadExampleAsync">Load an example</button>
@@ -45,7 +46,7 @@
     <form class="input-row" @onsubmit="this.SubmitAsync">
         <span class="prompt" aria-hidden="true">@this.Prompt</span>
         <label class="visually-hidden" for="playground-input">Prolog input</label>
-        <textarea id="playground-input" @ref="this.inputBox" @bind="this.input" @bind:event="oninput" rows="3" spellcheck="false"
+        <textarea id="playground-input" @ref="this.inputBox" @bind="this.input" @bind:event="oninput" rows="1" spellcheck="false"
                   autocomplete="off" disabled="@(!this.CanEdit)" placeholder="human(socrates)."></textarea>
         <button type="submit" class="btn btn-primary" disabled="@(!this.CanEdit)">Run</button>
     </form>
@@ -129,6 +130,12 @@
         var text = this.input;
         if (string.IsNullOrWhiteSpace(text) || !this.CanEdit)
         {
+            return;
+        }
+        if (this.answers is not null && text.Trim() is ";" or ".")
+        {
+            this.input = "";
+            await (text.Trim() is ";" ? this.NextAnswerAsync() : this.EndQueryAsync());
             return;
         }
         await this.EndQueryAsync();
