@@ -50,9 +50,11 @@ public class SyntaxErrorTest
     }
 
     [Test]
-    public void FloatsAreNotSupportedYet()
+    public void FloatTooLarge()
     {
-        Description(QueryError("X = 1.5")).Is("floats_not_supported");
+        var exception = QueryError("X = 1.0e400");
+        Description(exception).Is("illegal_number");
+        exception.Column.Is(5);
     }
 
     [Test]

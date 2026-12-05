@@ -29,7 +29,6 @@ If you build terms only in C# and never read Prolog text, `CSProlog.Core` alone 
 
 ## What is not supported yet
 
-- Floating point numbers. Integers can be of any size, but `/` and `**` are not available yet.
 - Strings written in double quotes.
 - Streams and reading terms with `read/1`.
 - Pushback in DCG rules.

@@ -9,6 +9,8 @@ internal static class TestTerms
 
     public static Integer I(int value) => new(value);
 
+    public static Float F(double value) => new(value);
+
     public static Compound C(string name, params Term[] arguments) => new(name, arguments);
 
     public static Compound Rule(Term head, Term body) => new(":-", head, body);

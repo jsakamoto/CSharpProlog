@@ -6,6 +6,8 @@ public class ReadTest
 
     private static Integer I(int value) => new(value);
 
+    private static Float F(double value) => new(value);
+
     private static Compound C(string name, params Term[] arguments) => new(name, arguments);
 
     // Reads the text as the right side of "X = ...", and returns the value of X.
@@ -71,6 +73,29 @@ public class ReadTest
         Read("(a | b)").Is(C(";", A("a"), A("b")));
         Read("f(+, -)").Is(C("f", A("+"), A("-")));
         Read("- a").Is(C("-", A("a")));
+    }
+
+    [Test]
+    public void Floats()
+    {
+        Read("1.5").Is(F(1.5));
+        Read("-1.5").Is(F(-1.5));
+        Read("0.25").Is(F(0.25));
+        Read("1.0e10").Is(F(1e10));
+        Read("1.5E-3").Is(F(0.0015));
+        Read("2.0e+2").Is(F(200.0));
+        Read("f(1.5, 2)").Is(C("f", F(1.5), I(2)));
+        Read("[1.5]").Is(Term.CreateList(F(1.5)));
+        Read("- 1.5").Is(C("-", F(1.5)));
+        Read("a - -1.5").Is(C("-", A("a"), F(-1.5)));
+        Read("1.5+2").Is(C("+", F(1.5), I(2)));
+    }
+
+    // "1." followed by layout ends the clause, so it is the integer 1.
+    [Test]
+    public void IntegerBeforeTheEndOfAClause()
+    {
+        new PrologEngine().Solve("X = 1.").Single()["X"].Is(I(1));
     }
 
     [Test]

@@ -109,6 +109,7 @@ internal sealed class Bindings(PrologEngine engine)
             {
                 (Atom atomA, Atom atomB) => atomA.Name == atomB.Name,
                 (Integer integerA, Integer integerB) => integerA.Value == integerB.Value,
+                (Float floatA, Float floatB) => floatA.Equals(floatB),
                 (Compound compoundA, Compound compoundB) => this.PushArguments(compoundA, compoundB),
                 _ => false,
             };

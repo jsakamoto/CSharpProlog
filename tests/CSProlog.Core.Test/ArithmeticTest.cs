@@ -87,10 +87,122 @@ public class ArithmeticTest
     {
         EvaluateError(new Var("Y")).IsError(A("instantiation_error"));
         EvaluateError(A("foo")).IsError(C("type_error", A("evaluable"), C("/", A("foo"), I(0))));
-        EvaluateError(C("/", I(1), I(2))).IsError(C("type_error", A("evaluable"), C("/", A("/"), I(2))));
+        EvaluateError(C("foo", I(1), I(2))).IsError(C("type_error", A("evaluable"), C("/", A("foo"), I(2))));
         EvaluateError(C("//", I(1), I(0))).IsError(C("evaluation_error", A("zero_divisor")));
         EvaluateError(C("mod", I(1), I(0))).IsError(C("evaluation_error", A("zero_divisor")));
         EvaluateError(C("^", I(2), I(-1))).IsError(C("type_error", A("float"), I(2)));
+    }
+
+    [Test]
+    public void Is_Floats()
+    {
+        Evaluate(F(1.5)).Is(F(1.5));
+        Evaluate(C("+", F(1.5), F(2.25))).Is(F(3.75));
+        Evaluate(C("+", I(1), F(0.5))).Is(F(1.5));
+        Evaluate(C("-", F(0.5), I(1))).Is(F(-0.5));
+        Evaluate(C("*", I(2), F(1.5))).Is(F(3.0));
+        Evaluate(C("-", F(1.5))).Is(F(-1.5));
+        Evaluate(C("abs", F(-1.5))).Is(F(1.5));
+        Evaluate(C("sign", F(-1.5))).Is(F(-1.0));
+        Evaluate(C("min", I(1), F(1.5))).Is(I(1));
+        Evaluate(C("max", I(1), F(1.5))).Is(F(1.5));
+    }
+
+    [Test]
+    public void Is_Division_GivesAFloat()
+    {
+        Evaluate(C("/", I(7), I(2))).Is(F(3.5));
+        Evaluate(C("/", I(4), I(2))).Is(F(2.0));
+        Evaluate(C("/", F(1.0), I(4))).Is(F(0.25));
+        EvaluateError(C("/", I(1), I(0))).IsError(C("evaluation_error", A("zero_divisor")));
+        EvaluateError(C("/", F(1.0), F(0.0))).IsError(C("evaluation_error", A("zero_divisor")));
+    }
+
+    [Test]
+    public void Is_Powers()
+    {
+        Evaluate(C("**", I(2), I(3))).Is(F(8.0));
+        Evaluate(C("**", I(2), I(-1))).Is(F(0.5));
+        Evaluate(C("**", F(4.0), F(0.5))).Is(F(2.0));
+        Evaluate(C("^", F(2.0), I(3))).Is(F(8.0));
+        Evaluate(C("^", I(2), F(-1.0))).Is(F(0.5));
+        EvaluateError(C("**", I(0), I(-1))).IsError(C("evaluation_error", A("zero_divisor")));
+        EvaluateError(C("**", F(-8.0), F(0.5))).IsError(C("evaluation_error", A("undefined")));
+    }
+
+    [Test]
+    public void Is_FloatToInteger()
+    {
+        Evaluate(C("truncate", F(-2.5))).Is(I(-2));
+        Evaluate(C("round", F(2.5))).Is(I(3));
+        Evaluate(C("round", F(-2.5))).Is(I(-3));
+        Evaluate(C("ceiling", F(2.1))).Is(I(3));
+        Evaluate(C("floor", F(-2.1))).Is(I(-3));
+        Evaluate(C("floor", I(5))).Is(I(5));
+        Evaluate(C("truncate", F(1e20))).Is(new Integer(System.Numerics.BigInteger.Pow(10, 20)));
+        Evaluate(C("float", I(2))).Is(F(2.0));
+        Evaluate(C("float", F(2.5))).Is(F(2.5));
+        Evaluate(C("float_integer_part", F(-2.5))).Is(F(-2.0));
+        Evaluate(C("float_fractional_part", F(2.75))).Is(F(0.75));
+    }
+
+    [Test]
+    public void Is_FloatFunctions()
+    {
+        Evaluate(A("pi")).Is(F(Math.PI));
+        Evaluate(A("e")).Is(F(Math.E));
+        Evaluate(C("sqrt", I(4))).Is(F(2.0));
+        Evaluate(C("sin", I(0))).Is(F(0.0));
+        Evaluate(C("cos", I(0))).Is(F(1.0));
+        Evaluate(C("tan", I(0))).Is(F(0.0));
+        Evaluate(C("asin", I(1))).Is(F(Math.PI / 2));
+        Evaluate(C("acos", I(1))).Is(F(0.0));
+        Evaluate(C("atan", I(1))).Is(F(Math.PI / 4));
+        Evaluate(C("atan2", I(1), I(1))).Is(F(Math.PI / 4));
+        Evaluate(C("atan", I(1), I(-1))).Is(F(3 * Math.PI / 4));
+        Evaluate(C("exp", I(0))).Is(F(1.0));
+        Evaluate(C("log", A("e"))).Is(F(1.0));
+    }
+
+    [Test]
+    public void Is_FloatErrors()
+    {
+        EvaluateError(C("sqrt", I(-1))).IsError(C("evaluation_error", A("undefined")));
+        EvaluateError(C("log", I(0))).IsError(C("evaluation_error", A("undefined")));
+        EvaluateError(C("log", F(-1.0))).IsError(C("evaluation_error", A("undefined")));
+        EvaluateError(C("asin", I(2))).IsError(C("evaluation_error", A("undefined")));
+        EvaluateError(C("atan2", I(0), I(0))).IsError(C("evaluation_error", A("undefined")));
+        EvaluateError(C("exp", I(1000))).IsError(C("evaluation_error", A("float_overflow")));
+        EvaluateError(C("*", F(1e300), F(1e300))).IsError(C("evaluation_error", A("float_overflow")));
+        EvaluateError(C("float", new Integer(System.Numerics.BigInteger.Pow(10, 400)))).IsError(C("evaluation_error", A("float_overflow")));
+    }
+
+    [Test]
+    public void Is_IntegerOnlyFunctions_RejectFloats()
+    {
+        EvaluateError(C("//", F(7.0), I(2))).IsError(C("type_error", A("integer"), F(7.0)));
+        EvaluateError(C("mod", I(7), F(2.0))).IsError(C("type_error", A("integer"), F(2.0)));
+        EvaluateError(C("rem", F(7.0), I(2))).IsError(C("type_error", A("integer"), F(7.0)));
+        EvaluateError(C("div", F(7.0), I(2))).IsError(C("type_error", A("integer"), F(7.0)));
+        EvaluateError(C("/\\", F(1.0), I(1))).IsError(C("type_error", A("integer"), F(1.0)));
+        EvaluateError(C("<<", I(1), F(1.0))).IsError(C("type_error", A("integer"), F(1.0)));
+        EvaluateError(C("\\", F(1.0))).IsError(C("type_error", A("integer"), F(1.0)));
+    }
+
+    [Test]
+    public void Comparisons_WithFloats()
+    {
+        var engine = new PrologEngine();
+        engine.Solve(C("=:=", I(1), F(1.0))).Count().Is(1);
+        engine.Solve(C("=:=", F(0.0), F(-0.0))).Count().Is(1);
+        engine.Solve(C("<", I(1), F(1.5))).Count().Is(1);
+        engine.Solve(C(">", F(1.5), I(2))).Count().Is(0);
+        engine.Solve(C("=<", F(-1.5), I(-1))).Count().Is(1);
+
+        // 2^53 + 1 is rounded to 2^53 as a float, so the comparison must not turn the integer into a float.
+        var large = new Integer(System.Numerics.BigInteger.Pow(2, 53) + 1);
+        engine.Solve(C("=:=", large, F(9007199254740992.0))).Count().Is(0);
+        engine.Solve(C(">", large, F(9007199254740992.0))).Count().Is(1);
     }
 
     [Test]

@@ -89,6 +89,64 @@ public class TypeAndCompareTest
     }
 
     [Test]
+    public void StandardOrder_OfFloats()
+    {
+        Count(C("@<", new Var("X"), F(1.5))).Is(1);
+        Count(C("@<", F(1.5), A("a"))).Is(1);
+        Count(C("@<", F(1.5), F(2.5))).Is(1);
+        Count(C("@<", I(1), F(1.5))).Is(1);
+        Count(C("@<", F(1.5), I(2))).Is(1);
+        Count(C("@<", F(1.0), I(1))).Is(1);
+        Count(C("@<", F(-0.0), F(0.0))).Is(1);
+        Count(C("@<", F(0.0), I(0))).Is(1);
+        Count(C("==", F(1.5), F(1.5))).Is(1);
+        Count(C("==", F(1.0), I(1))).Is(0);
+
+        // 2^53 + 1 is rounded to 2^53 as a float, so the comparison must not turn the integer into a float.
+        var large = new Integer(System.Numerics.BigInteger.Pow(2, 53) + 1);
+        Count(C("@<", F(9007199254740992.0), large)).Is(1);
+
+        var sorted = new Var("S");
+        new PrologEngine().Solve(C("msort", Term.CreateList(I(2), F(1.0), A("a"), I(1), F(1.5)), sorted)).Single()[sorted]
+            .Is(Term.CreateList(F(1.0), I(1), F(1.5), I(2), A("a")));
+    }
+
+    [Test]
+    public void Unify_Floats()
+    {
+        Count(C("=", F(1.5), F(1.5))).Is(1);
+        Count(C("=", F(1.0), I(1))).Is(0);
+        Count(C("=", F(0.0), F(-0.0))).Is(0);
+    }
+
+    [Test]
+    public void TypeChecks_OfFloats()
+    {
+        Count(C("float", F(1.5))).Is(1);
+        Count(C("float", I(1))).Is(0);
+        Count(C("number", F(1.5))).Is(1);
+        Count(C("integer", F(1.0))).Is(0);
+        Count(C("atomic", F(1.5))).Is(1);
+        Count(C("atom", F(1.5))).Is(0);
+        Count(C("callable", F(1.5))).Is(0);
+    }
+
+    [Test]
+    public void FunctorAndUniv_OfFloats()
+    {
+        var engine = new PrologEngine();
+        var (name, arity, list, term) = (new Var("N"), new Var("A"), new Var("L"), new Var("T"));
+        var solution = engine.Solve(C("functor", F(1.5), name, arity)).Single();
+        solution[name].Is(F(1.5));
+        solution[arity].Is(I(0));
+        engine.Solve(C("functor", term, F(1.5), I(0))).Single()[term].Is(F(1.5));
+        engine.Solve(C("=..", F(1.5), list)).Single()[list].Is(Term.CreateList(F(1.5)));
+        engine.Solve(C("=..", term, Term.CreateList(F(1.5)))).Single()[term].Is(F(1.5));
+        Assert.Throws<PrologException>(() => engine.Solve(C("functor", term, F(1.5), I(1))).ToList())
+            .IsError(C("type_error", A("atom"), F(1.5)));
+    }
+
+    [Test]
     public void Compare()
     {
         var engine = new PrologEngine();

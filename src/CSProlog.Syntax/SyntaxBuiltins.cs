@@ -133,7 +133,7 @@ internal static class SyntaxBuiltins
 
     private static bool Tab(PredicateContext context, IReadOnlyList<Term> arguments)
     {
-        var count = Arithmetic.Evaluate(context, arguments[0]);
+        var count = Arithmetic.EvaluateInteger(context, arguments[0]);
         if (count.Sign < 0)
         {
             throw PrologErrors.DomainError("not_less_than_zero", new Integer(count));

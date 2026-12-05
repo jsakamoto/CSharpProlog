@@ -19,6 +19,52 @@ internal static class TermFormatter
 
     public static string FormatAtomName(string name) => NeedsQuotes(name) ? Quote(name) : name;
 
+    // The shortest digits that read back to the same value, always with a fraction, such as "1.0", "0.001", or "1.0e15".
+    // .NET chooses when to use an exponent differently, so only the digits are taken from it.
+    public static string FormatFloat(double value)
+    {
+        var text = value.ToString("R", CultureInfo.InvariantCulture);
+        var negative = text.StartsWith('-');
+        if (negative)
+        {
+            text = text[1..];
+        }
+        var exponentStart = text.IndexOf('E', StringComparison.Ordinal);
+        var mantissa = exponentStart < 0 ? text : text[..exponentStart];
+        var exponent = exponentStart < 0 ? 0 : int.Parse(text.AsSpan(exponentStart + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+        var dot = mantissa.IndexOf('.', StringComparison.Ordinal);
+        var digits = mantissa.Replace(".", "", StringComparison.Ordinal);
+
+        // The number of digits before the decimal point.
+        var point = (dot < 0 ? mantissa.Length : dot) + exponent;
+        var trimmed = digits.TrimStart('0');
+        point -= digits.Length - trimmed.Length;
+        digits = trimmed.TrimEnd('0');
+
+        string body;
+        if (digits.Length == 0)
+        {
+            body = "0.0";
+        }
+        else if (point - 1 is < -4 or >= 15)
+        {
+            body = digits[0] + "." + (digits.Length > 1 ? digits[1..] : "0") + "e" + (point - 1).ToString(CultureInfo.InvariantCulture);
+        }
+        else if (point <= 0)
+        {
+            body = "0." + new string('0', -point) + digits;
+        }
+        else if (point >= digits.Length)
+        {
+            body = digits + new string('0', point - digits.Length) + ".0";
+        }
+        else
+        {
+            body = digits[..point] + "." + digits[point..];
+        }
+        return negative ? "-" + body : body;
+    }
+
     private static void Append(StringBuilder builder, Term term)
     {
         switch (term)

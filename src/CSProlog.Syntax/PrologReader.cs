@@ -87,8 +87,8 @@ internal sealed class PrologReader(string text, OperatorTable operators)
         var token = this.Next();
         switch (token.Kind)
         {
-            case TokenKind.Integer:
-                return (new Integer(token.Value), 0);
+            case TokenKind.Number:
+                return (token.Number!, 0);
             case TokenKind.Variable:
                 return (this.GetVariable(token.Text), 0);
             case TokenKind.Name:
@@ -135,10 +135,10 @@ internal sealed class PrologReader(string text, OperatorTable operators)
         }
 
         // "-" followed directly by a number is a negative number.
-        if (name == "-" && !token.Quoted && next.Kind == TokenKind.Integer && !next.LayoutBefore)
+        if (name == "-" && !token.Quoted && next.Kind == TokenKind.Number && !next.LayoutBefore)
         {
             this.Next();
-            return (new Integer(-next.Value), 0);
+            return (Negate(next.Number!), 0);
         }
 
         if (operators.Prefix(name) is { } prefix && CanStartTerm(next) && !this.IsInfixOperatorThatEndsTheOperand(next))
@@ -151,6 +151,12 @@ internal sealed class PrologReader(string text, OperatorTable operators)
         return (new Atom(name), 0);
     }
 
+    private static Term Negate(Term number) => number switch
+    {
+        Float value => new Float(-value.Value),
+        _ => new Integer(-((Integer)number).Value),
+    };
+
     // In "- = x", the "-" is an atom, because "=" is an infix operator that cannot start an operand.
     private bool IsInfixOperatorThatEndsTheOperand(Token next)
         => next.Kind == TokenKind.Name
@@ -159,7 +165,7 @@ internal sealed class PrologReader(string text, OperatorTable operators)
 
     private static bool CanStartTerm(Token token) => token.Kind switch
     {
-        TokenKind.Integer or TokenKind.Variable or TokenKind.Name => true,
+        TokenKind.Number or TokenKind.Variable or TokenKind.Name => true,
         TokenKind.Punctuation => token.Text is "(" or "[" or "{",
         _ => false,
     };

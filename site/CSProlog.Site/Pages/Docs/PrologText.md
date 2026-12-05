@@ -69,7 +69,7 @@ john likes mary.
 
 ## Writing terms
 
-`FormatTerm` writes a term as Prolog text, with the operators of the engine. The text can be read back to the same term.
+`FormatTerm` writes a term as Prolog text, with the operators of the engine. The text can be read back to the same term. A float is written with the shortest digits that read back to the same value, and always with a fraction, such as `2.0`, `0.1`, and `1.0e20`.
 
 ```csharp
 var term = new Compound("+", new Integer(1), new Atom("a b"));
@@ -90,4 +90,5 @@ engine.Solve("write(hello), nl.").ToList();
 - Variables start with an uppercase letter or `_`, followed by letters, digits, or `_`, all in ASCII.
 - Unquoted atoms can also use other Unicode letters, such as `café`.
 - Integers can be written as `42`, `-7`, `0x1F`, `0o17`, `0b101`, and `0'a` (a character code).
-- Double-quoted text and floating point numbers are syntax errors for now.
+- Floats are written with digits on both sides of the dot, such as `1.5`, `-0.25`, `1.0e10`, and `1.5E-3`. `1e10` and `.5` are not floats.
+- Double-quoted text is a syntax error for now.

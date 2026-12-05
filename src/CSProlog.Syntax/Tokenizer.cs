@@ -8,7 +8,7 @@ internal enum TokenKind
 {
     Name,
     Variable,
-    Integer,
+    Number,
     Punctuation,
     End,
     EndOfText,
@@ -18,7 +18,7 @@ internal enum TokenKind
 /// One token of Prolog text. <see cref="LayoutBefore"/> tells whether spaces or comments came before it,
 /// which matters for <c>f(</c> against <c>f (</c>, and <c>-1</c> against <c>- 1</c>.
 /// </summary>
-internal readonly record struct Token(TokenKind Kind, string Text, BigInteger Value, bool Quoted, bool LayoutBefore, int Line, int Column)
+internal readonly record struct Token(TokenKind Kind, string Text, Term? Number, bool Quoted, bool LayoutBefore, int Line, int Column)
 {
     public bool IsPunctuation(string text) => this.Kind == TokenKind.Punctuation && this.Text == text;
 }
@@ -40,16 +40,16 @@ internal sealed class Tokenizer(string text)
         var (startLine, startColumn) = (this.line, this.Column);
         if (this.position >= text.Length)
         {
-            return new(TokenKind.EndOfText, "", default, false, layout, startLine, startColumn);
+            return new(TokenKind.EndOfText, "", null, false, layout, startLine, startColumn);
         }
 
-        Token Make(TokenKind kind, string value, BigInteger number = default, bool quoted = false)
+        Token Make(TokenKind kind, string value, Term? number = null, bool quoted = false)
             => new(kind, value, number, quoted, layout, startLine, startColumn);
 
         var c = text[this.position];
         if (char.IsAsciiDigit(c))
         {
-            return Make(TokenKind.Integer, "", this.ReadNumber());
+            return Make(TokenKind.Number, "", this.ReadNumber());
         }
         if (char.IsAsciiLetterUpper(c) || c == '_')
         {
@@ -171,7 +171,7 @@ internal sealed class Tokenizer(string text)
         return text[start..this.position];
     }
 
-    private BigInteger ReadNumber()
+    private Term ReadNumber()
     {
         if (text[this.position] == '0' && this.Peek(1) is { } marker)
         {
@@ -179,18 +179,33 @@ internal sealed class Tokenizer(string text)
             {
                 case '\'':
                     this.position += 2;
-                    return this.ReadCharacterCode();
+                    return new Integer(this.ReadCharacterCode());
                 case 'x' or 'o' or 'b' when this.Peek(2) is { } first && IsDigit(first, Radix(marker)):
                     this.position += 2;
-                    return this.ReadDigits(Radix(marker));
+                    return new Integer(this.ReadDigits(Radix(marker)));
             }
         }
+        var (startLine, startColumn, start) = (this.line, this.Column, this.position);
         var value = this.ReadDigits(10);
-        if (this.Peek() == '.' && this.Peek(1) is { } next && char.IsAsciiDigit(next))
+
+        // A float needs a digit after the dot, so "X = 1." ends with the integer 1.
+        if (!(this.Peek() == '.' && this.Peek(1) is { } next && char.IsAsciiDigit(next)))
         {
-            throw this.Error("floats_not_supported");
+            return new Integer(value);
         }
-        return value;
+        this.position++;
+        this.ReadDigits(10);
+        if (this.Peek() is 'e' or 'E')
+        {
+            var sign = this.Peek(1) is '+' or '-' ? 1 : 0;
+            if (this.Peek(1 + sign) is { } digit && char.IsAsciiDigit(digit))
+            {
+                this.position += 1 + sign;
+                this.ReadDigits(10);
+            }
+        }
+        var number = double.Parse(text.AsSpan(start, this.position - start), NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture);
+        return double.IsFinite(number) ? new Float(number) : throw this.Error("illegal_number", startLine, startColumn);
 
         static int Radix(char marker) => marker switch
         {
@@ -339,7 +354,7 @@ internal sealed class Tokenizer(string text)
     {
         TokenKind.EndOfText => "end of text",
         TokenKind.End => "end of clause",
-        TokenKind.Integer => token.Value.ToString(CultureInfo.InvariantCulture),
+        TokenKind.Number => token.Number!.ToString(),
         _ => token.Text,
     };
 }

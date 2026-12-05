@@ -101,8 +101,8 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
             case Var variable:
                 this.Emit(this.NameOf(variable));
                 break;
-            case Integer integer:
-                this.Emit(integer.ToString());
+            case (Integer or Float) and var number:
+                this.Emit(number.ToString());
                 break;
             case Atom atom:
                 this.WriteAtom(atom, maxPriority);

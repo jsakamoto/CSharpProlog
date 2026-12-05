@@ -14,12 +14,12 @@ The same is true for the `CSProlog` package on NuGet. Version 7 and later of the
 
 ## Features
 
-- A core engine with the main ISO Prolog builtin predicates, such as control constructs, `catch/3` and `throw/1`, integer arithmetic, `findall/3`, `bagof/3`, `setof/3`, `assertz/1`, `retract/1`, atom predicates, and list predicates.
+- A core engine with the main ISO Prolog builtin predicates, such as control constructs, `catch/3` and `throw/1`, arithmetic, `findall/3`, `bagof/3`, `setof/3`, `assertz/1`, `retract/1`, atom predicates, and list predicates.
 - A separate package that reads and writes Prolog text, with user-defined operators (`op/3`) and DCG rules (`-->`).
 - A C# API to build terms and run queries, without writing Prolog text.
 - Queries that can be cancelled with a `CancellationToken`.
 - `SolveAsync`, which gives control back to the caller from time to time. On a single thread, such as in Blazor WebAssembly, the UI keeps working during a long query.
-- Integers of any size.
+- Integers of any size, and floating point numbers.
 - A command line tool, `csprolog`, with an interactive Prolog console.
 
 ## Packages

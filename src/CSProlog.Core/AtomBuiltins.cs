@@ -124,25 +124,26 @@ internal static class AtomBuiltins
 
     private static bool NumberText(PredicateContext context, IReadOnlyList<Term> arguments, TextKind kind)
     {
-        if (context.Resolve(arguments[0]) is not (Var or Integer) and var notNumber)
+        if (context.Resolve(arguments[0]) is not (Var or Integer or Float) and var notNumber)
         {
             throw PrologErrors.TypeError("number", context.ResolveDeep(notNumber));
         }
         var shape = ListShape.Of(context, arguments[1]);
         if (shape.IsProper && shape.Items.All(item => context.Resolve(item) is not Var))
         {
-            return context.Unify(arguments[0], new Integer(ParseNumber(FromList(context, arguments[1], kind))));
+            return context.Unify(arguments[0], ParseNumber(FromList(context, arguments[1], kind)));
         }
         return context.Resolve(arguments[0]) switch
         {
             Integer integer => context.Unify(arguments[1], ToList(integer.Value.ToString(CultureInfo.InvariantCulture), kind)),
+            Float number => context.Unify(arguments[1], ToList(number.ToString(), kind)),
             Var => throw PrologErrors.InstantiationError(),
             var other => throw PrologErrors.TypeError("number", context.ResolveDeep(other)),
         };
     }
 
-    // Reads an integer the way Prolog writes it, such as "42", "-7", or "0x1F", with optional leading layout.
-    private static BigInteger ParseNumber(string text)
+    // Reads a number the way Prolog writes it, such as "42", "-7", "0x1F", or "1.5e10", with optional leading layout.
+    private static Term ParseNumber(string text)
     {
         var span = text.AsSpan().TrimStart();
         var negative = span.StartsWith("-");
@@ -150,6 +151,47 @@ internal static class AtomBuiltins
         {
             span = span[1..];
         }
+        if (IsFloatText(span))
+        {
+            var value = double.Parse(span, NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture);
+            return double.IsFinite(value) ? new Float(negative ? -value : value) : throw PrologErrors.SyntaxError("illegal_number");
+        }
+        return new Integer(ParseInteger(span, negative));
+    }
+
+    // Digits, a dot, digits, and an optional exponent, such as "1.5" or "1.0e-3". "1.", ".5", and "1e3" are not floats.
+    private static bool IsFloatText(ReadOnlySpan<char> text)
+    {
+        var dot = text.IndexOf('.');
+        if (dot <= 0 || text[..dot].ContainsAnyExceptInRange('0', '9'))
+        {
+            return false;
+        }
+        var rest = text[(dot + 1)..];
+        var fraction = rest.IndexOfAnyExceptInRange('0', '9');
+        if (fraction == 0 || (fraction < 0 && rest.IsEmpty))
+        {
+            return false;
+        }
+        if (fraction < 0)
+        {
+            return true;
+        }
+        var exponent = rest[fraction..];
+        if (exponent[0] is not ('e' or 'E'))
+        {
+            return false;
+        }
+        exponent = exponent[1..];
+        if (!exponent.IsEmpty && exponent[0] is '+' or '-')
+        {
+            exponent = exponent[1..];
+        }
+        return !exponent.IsEmpty && !exponent.ContainsAnyExceptInRange('0', '9');
+    }
+
+    private static BigInteger ParseInteger(ReadOnlySpan<char> span, bool negative)
+    {
         var radix = span switch
         {
             ['0', 'x', ..] => 16,

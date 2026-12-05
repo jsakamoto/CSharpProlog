@@ -8,3 +8,4 @@ v.7.0.0
 - Feature: Added the csprolog command line tool (the CSProlog.Cli package), an interactive Prolog console that can also consult Prolog files.
 - Feature: Added tracing. The engine reports each step of a call to the Tracer property, and trace/0, notrace/0, spy/1, and nospy/1 choose which calls are reported. The command line tool steps through them, and the playground shows them.
 - Feature: Added listing/0 and listing/1.
+- Feature: Added floating point numbers, with the Float term type, float literals such as 1.5 and 1.0e10, the / and ** operators, and functions such as sqrt, sin, round, and pi.

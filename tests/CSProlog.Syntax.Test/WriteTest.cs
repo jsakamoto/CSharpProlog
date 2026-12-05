@@ -49,6 +49,25 @@ public class WriteTest
     }
 
     [Test]
+    public void Floats()
+    {
+        Output("write(1.5).").Is("1.5");
+        Output("X is 4 / 2, write(X).").Is("2.0");
+        Output("X is 10.0 ** 20, write(X).").Is("1.0e20");
+        Output("writeq(-1.5).").Is("-1.5");
+        Output("writeq(- 1.5).").Is("- 1.5");
+        Output("writeq(1 - -1.5).").Is("1- -1.5");
+        Output("writeq(f(1.5, [0.25])).").Is("f(1.5,[0.25])");
+        Output("write_canonical(1.0e-7).").Is("1.0e-7");
+    }
+
+    [Test]
+    public void Tab_RejectsAFloat()
+    {
+        this.WriteTerm_Errors("tab(1.5).", "type_error(integer,1.5)");
+    }
+
+    [Test]
     public void Variables()
     {
         Output("writeq(f(X, Y, X)).").Is("f(_G1,_G2,_G1)");
@@ -157,6 +176,7 @@ public class WriteTest
     [TestCase("f(;, '|', '[]', [], {}, '{}'(x))")]
     [TestCase("\\+ (a, b)")]
     [TestCase("(-) + a")]
+    [TestCase("f(1.5, -0.25, 1.0e20, 1.0e-7, - 1.5, 1 - -1.5)")]
     public void RoundTrip(string text)
     {
         var engine = new PrologEngine();
@@ -190,7 +210,7 @@ public class WriteTest
                         pending.Push((a.Arguments[i], b.Arguments[i]));
                     }
                     break;
-                case (Atom or Integer, Atom or Integer) when pair.Left.Equals(pair.Right):
+                case (Atom or Integer or Float, Atom or Integer or Float) when pair.Left.Equals(pair.Right):
                     break;
                 default:
                     return false;

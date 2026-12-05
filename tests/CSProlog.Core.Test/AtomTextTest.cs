@@ -124,6 +124,32 @@ public class AtomTextTest
         new PrologEngine().Solve(C("number_chars", I(12), L(A("1"), A("2")))).Count().Is(1);
     }
 
+    [Test]
+    public void NumberCodesAndChars_OfFloats()
+    {
+        var (n, x) = (new Var("N"), new Var("X"));
+        One(C("number_codes", n, Codes("1.5")), n).Is(F(1.5));
+        One(C("number_codes", n, Codes("-0.25")), n).Is(F(-0.25));
+        One(C("number_codes", n, Codes(" 1.0e10")), n).Is(F(1e10));
+        One(C("number_codes", n, Codes("1.5E-3")), n).Is(F(0.0015));
+        One(C("number_codes", n, Codes("2.0e+2")), n).Is(F(200.0));
+        One(C("number_codes", F(1.5), x), x).Is(Codes("1.5"));
+        One(C("number_codes", F(1e20), x), x).Is(Codes("1.0e20"));
+        One(C("number_chars", F(-2.0), x), x).Is(L(A("-"), A("2"), A("."), A("0")));
+    }
+
+    [TestCase("1.")]
+    [TestCase(".5")]
+    [TestCase("1e10")]
+    [TestCase("1.5e")]
+    [TestCase("1.5e+")]
+    [TestCase("1.5x")]
+    [TestCase("1.0e400")]
+    public void NumberCodes_RejectsTextThatIsNotANumber(string text)
+    {
+        Error(C("number_codes", new Var("N"), Codes(text))).IsError(C("syntax_error", A("illegal_number")));
+    }
+
     // A length or a position that does not fit in an int has no answer. It is not an error about arities.
     [Test]
     public void CountsLargerThanAnInt()

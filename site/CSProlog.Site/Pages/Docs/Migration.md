@@ -38,7 +38,7 @@ Console.WriteLine(engine.Solve("human(socrates).").Any());
 
 ## Features of version 6 that version 7 does not have
 
-Version 6 had many extra predicates, such as SQL, XML, JSON, and date and time predicates, and floating point numbers. Version 7 starts with the core of ISO Prolog, and more will be added over time. See [Builtin predicates](docs/builtin-predicates) for what is there now.
+Version 6 had many extra predicates, such as SQL, XML, JSON, and date and time predicates. Version 7 starts with the core of ISO Prolog, and more will be added over time. See [Builtin predicates](docs/builtin-predicates) for what is there now.
 
 ## The old version
 

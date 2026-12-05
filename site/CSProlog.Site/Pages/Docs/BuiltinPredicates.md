@@ -36,7 +36,7 @@ The predicates below behave as in ISO Prolog, unless the notes say something els
 
 ## Type checks
 
-`var/1`, `nonvar/1`, `atom/1`, `integer/1`, `number/1`, `atomic/1`, `compound/1`, `callable/1`, `is_list/1`.
+`var/1`, `nonvar/1`, `atom/1`, `integer/1`, `float/1`, `number/1`, `atomic/1`, `compound/1`, `callable/1`, `is_list/1`.
 
 ## Arithmetic
 
@@ -46,7 +46,22 @@ The predicates below behave as in ISO Prolog, unless the notes say something els
 | `=:=/2`, `=\=/2`, `</2`, `>/2`, `=</2`, `>=/2` | |
 | `between/3` | |
 
-The arithmetic functions are `+`, `-`, `*`, `//`, `mod`, `rem`, `div`, `min`, `max`, `abs`, `sign`, `^`, `/\`, `\/`, `xor`, `\`, `<<`, and `>>`. Arithmetic works on integers only for now, so `/` and `**` are not available yet.
+Arithmetic works on integers of any size and on floats. When an integer and a float are mixed, the result is a float.
+
+| Functions | Notes |
+| --- | --- |
+| `+`, `-`, `*`, `min`, `max`, `abs`, `sign` | |
+| `/` | Always gives a float, as in ISO Prolog. `7 / 2` is `3.5`, and `4 / 2` is `2.0`. |
+| `//`, `mod`, `rem`, `div` | Integers only. |
+| `**` | Always gives a float. `2 ** 3` is `8.0`. |
+| `^` | Gives an integer for two integers, and a float otherwise. |
+| `/\`, `\/`, `xor`, `\`, `<<`, `>>` | Integers only. |
+| `float`, `float_integer_part`, `float_fractional_part` | |
+| `truncate`, `round`, `ceiling`, `floor` | Give an integer. `round` rounds a half away from zero. |
+| `sqrt`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan/1`, `atan/2`, `atan2/2`, `exp`, `log` | Give a float. |
+| `pi`, `e` | Constants. |
+
+An integer and a float are compared by their exact values, so `1 =:= 1.0` is true. In the standard order, `1.0` comes before `1`. Division by zero throws `evaluation_error(zero_divisor)`. A float result that is too large throws `evaluation_error(float_overflow)`, and a result that is not a number, such as `sqrt(-1)`, throws `evaluation_error(undefined)`.
 
 ## Terms
 

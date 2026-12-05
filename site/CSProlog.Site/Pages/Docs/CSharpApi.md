@@ -9,19 +9,22 @@ The `CSProlog.Core` package has the engine and the term types. All public types 
 
 ## Terms
 
-A Prolog term is one of four C# types, which all derive from `Term`. Terms never change after they are made.
+A Prolog term is one of five C# types, which all derive from `Term`. Terms never change after they are made.
 
 | Type | Example | Prolog |
 | --- | --- | --- |
 | `Atom` | `new Atom("socrates")` | `socrates` |
 | `Var` | `new Var("X")` | `X` |
 | `Integer` | `new Integer(42)` | `42` |
+| `Float` | `new Float(1.5)` | `1.5` |
 | `Compound` | `new Compound("human", new Atom("socrates"))` | `human(socrates)` |
 
 - An atom can have any name, such as `new Atom("Hello World")`.
 - A variable name must start with an uppercase letter or an underscore.
 - Two `Var` objects are different variables, even if they have the same name. Keep the object in a C# variable to use it again.
 - `Integer` holds a `BigInteger`, so it can be of any size.
+- `Float` holds a `double`. It cannot be infinity or NaN, so `new Float(double.NaN)` throws `ArgumentOutOfRangeException`.
+- A number in a solution can be an `Integer` or a `Float`. For example, `X is 4 / 2` gives the `Float` `2.0`, not the `Integer` `2`, so check the type with a pattern such as `solution[x] is Float { Value: var value }`.
 - A compound term needs at least one argument.
 
 `Term.CreateList` builds a Prolog list.

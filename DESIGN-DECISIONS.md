@@ -50,7 +50,7 @@ The following ideas to make term building shorter were rejected.
 - The first concrete types are `Atom`, `Var`, `Compound`, and `Integer`. They derive from `Term`, and they are all `sealed`.
 - `Integer` exposes its value as `BigInteger` from the start. Changing the property type later would be a breaking change. The engine may keep small values as `long` inside.
 - Term types are not C# `record` types. A `record` adds public members such as `with` support, `Deconstruct`, a copy constructor, and its own `ToString` format, and those can never be removed. Each type is a `sealed class` that implements `IEquatable<T>` itself.
-- Floating point numbers and strings come later, as new term types. Until then, the parser rejects float literals and double-quoted text such as `"abc"`. So the meaning of `"abc"` can be decided later without changing how existing code works.
+- Floating point numbers and strings come later, as new term types. Until then, the parser rejects float literals and double-quoted text such as `"abc"`. So the meaning of `"abc"` can be decided later without changing how existing code works. (Floats were added on 2026-12-05 as `Float`. See "Floats" below.)
 - Constructors start strict. For example, a `Compound` needs at least one argument, and a `Var` needs a name. Making a rule looser later is not a breaking change, but making it stricter is. `new Var()` without a name can be added later as a new overload.
 
 ### Names of atoms and variables (2026-12-04)
@@ -278,13 +278,33 @@ The core engine supports cancelling a query from its first version. The CLI need
 - The engine checks the token in its main loop. When the token is cancelled, the next step of the enumeration throws `OperationCanceledException`.
 - `PredicateContext` also gives the token, so that a C# predicate that runs for a long time can check it.
 
-### Arithmetic is integer only until floats come (2026-12-04)
+### Arithmetic is integer only until floats come (2026-12-04, replaced by "Floats" on 2026-12-05)
 
 There is no floating point term type yet (see "The first set of term types"), so arithmetic works on integers only.
 
 - `/` and `**` are not available yet. In ISO Prolog, they can give a float. For now, `X is 1 / 2` throws `type_error(evaluable, (/)/2)`.
 - They are added when floats come. Code that used to get an error then gets a value, and code that worked keeps working, so this is not a breaking change.
 - `^` with a negative exponent gives an integer only for `1` and `-1`. Other cases throw `type_error(float, Base)`, as ISO says.
+
+### Floats (2026-12-05)
+
+The user chose these.
+
+- **A new term type `Float`.** It is a `sealed class` next to `Integer`, and holds a C# `double` (an IEEE 754 64-bit float), like the floats of ISO Prolog and SWI-Prolog. `decimal` and decimals of any precision were not chosen, because they are not ISO Prolog floats.
+- **`/` always gives a float, as in ISO Prolog.** `7 / 2` is `3.5`, and `4 / 2` is `2.0`, not `2`. SWI-Prolog gives an integer when the division has no remainder, but this was not chosen, to stay with ISO as other parts of the engine do.
+- **Standard order.** Numbers are compared by value. When an integer and a float have the same value, the float comes first, as in SWI-Prolog. So `1.0 @< 1` and `1 @< 1.5` are both true.
+- **Errors.** Division by zero, overflow, and a result that is not a number throw `evaluation_error(zero_divisor)`, `evaluation_error(float_overflow)`, and `evaluation_error(undefined)`. A float term is never infinity or NaN.
+
+These were decided by Claude while implementing, without stopping to ask.
+
+- **The constructor is strict.** `new Float(double.NaN)` and infinities throw `ArgumentOutOfRangeException`, so that a `Float` from C# follows the same rule as one from arithmetic.
+- **`0.0` and `-0.0`.** They are equal in arithmetic (`0.0 =:= -0.0`), but they are different terms. They do not unify, `0.0 == -0.0` fails, and `-0.0` comes first in the standard order. This is the same as SWI-Prolog.
+- **Exact comparison of an integer and a float.** `=:=`, `<`, and the standard order compare the exact values. An integer is not turned into a float first, so `2^53 + 1 > 2.0^53` is true, although `2^53 + 1` becomes `2.0^53` as a float.
+- **`**` always gives a float**, as in ISO Prolog, so `2 ** 3` is `8.0`. `^` gives an integer for two integers, and a float when one of them is a float.
+- **`truncate`, `round`, `ceiling`, and `floor` also take an integer**, and give it back as it is. ISO throws `type_error(float, X)` for an integer, but SWI-Prolog accepts it. `round` rounds a half away from zero, so `round(-2.5)` is `-3`, as in SWI-Prolog and GNU Prolog.
+- **Functions.** `float`, `float_integer_part`, `float_fractional_part`, `sqrt`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan/1`, `atan/2`, `atan2/2`, `exp`, `log/1`, and the constants `pi` and `e`. Integer-only functions, such as `//`, `mod`, and `/\`, throw `type_error(integer, X)` for a float. `log(0)` and `atan2(0, 0)` throw `evaluation_error(undefined)`.
+- **Text of a float.** A float is written with the shortest digits that read back to the same value, and always with a fraction, such as `1.0`, `0.1`, and `-0.0`. When the exponent is 15 or more, or -5 or less, it is written with an exponent, such as `1.0e15` and `1.0e-5`, as in SWI-Prolog.
+- **Reading a float.** As in ISO Prolog, a float needs digits on both sides of the dot. `1.5`, `1.0e10`, and `1.5E-3` are floats. `1e10` is not, and `X = 1.` ends the clause with the integer `1`. A float too large for a `double`, such as `1.0e400`, is the syntax error `illegal_number`.
 
 ### The goal of the core package (2026-12-04)
 
@@ -300,7 +320,7 @@ The core package is complete when it has enough ISO builtin predicates for commo
 - **Atoms and characters.** `atom_length/2`, `atom_concat/3`, `sub_atom/5`, `atom_chars/2`, `atom_codes/2`, `char_code/2`, `number_chars/2`, `number_codes/2`.
 - **Lists.** `append/3`, `member/2`, `memberchk/2`, `length/2`, `reverse/2`, `nth0/3`, `nth1/3`, `last/2`, `select/3`, `msort/2`, `sort/2`, `keysort/2`.
 
-Floats, strings, input and output, and operators are outside this goal. Floats and strings come later, and input, output, and operators belong to the parser package.
+Floats, strings, input and output, and operators are outside this goal. Floats and strings come later, and input, output, and operators belong to the parser package. (Floats were added on 2026-12-05.)
 
 ### Details decided while building the core (2026-12-04)
 
@@ -311,7 +331,7 @@ These were decided by Claude while implementing, without stopping to ask.
 - **Logical update view.** A running call sees the clauses that existed when it started, even if clauses are added or retracted later. Each predicate keeps its clauses in an immutable list.
 - **Order of variables.** The standard order puts variables in the order in which one query first compares them. ISO only asks for a fixed order, and this needs no global counter. Backtracking forgets the order of the variables first compared after the choice point, so that a failure-driven loop does not make the table grow. (Added on 2026-12-05.)
 - **Characters are code points.** Lengths and positions in atom predicates count Unicode code points, so an emoji counts as one character.
-- **Numbers from text.** `number_codes/2` and `number_chars/2` read integers such as `42`, `-7`, `0x1F`, `0o17`, and `0b101`, after optional leading layout. Other text throws `syntax_error(illegal_number)`.
+- **Numbers from text.** `number_codes/2` and `number_chars/2` read integers such as `42`, `-7`, `0x1F`, `0o17`, and `0b101`, after optional leading layout. Other text throws `syntax_error(illegal_number)`. (Floats such as `1.5` and `-1.0e10` were added on 2026-12-05.)
 
 ### Details decided while fixing the bugs found in the review (2026-12-05)
 
@@ -338,7 +358,7 @@ These were decided by Claude while implementing the parser package, without stop
 - **No `read/1` yet.** It was planned for this package, but it needs input streams, which do not exist yet.
 - **Directives.** `Consult` runs `:- Goal` and `?- Goal` once while reading. A failing directive throws a `PrologException` with the ball `directive_failed(Goal)`. `:- initialization(Goal)` runs after the whole text is read. `dynamic/1` and `discontiguous/1` are accepted.
 - **DCG.** `Head --> Body` rules are translated into clauses, with `phrase/2` and `phrase/3`. Pushback (`Head, List --> Body`) is not supported yet.
-- **Tokens.** Variables start with an ASCII uppercase letter or `_`, followed by ASCII letters, digits, or `_`, the same rule as `Var`. Unquoted atoms can use Unicode letters, such as `café`. Integers can be written as `42`, `0x1F`, `0o17`, `0b101`, and `0'a`. Double-quoted text, back-quoted text, and floats are syntax errors for now.
+- **Tokens.** Variables start with an ASCII uppercase letter or `_`, followed by ASCII letters, digits, or `_`, the same rule as `Var`. Unquoted atoms can use Unicode letters, such as `café`. Integers can be written as `42`, `0x1F`, `0o17`, `0b101`, and `0'a`. Floats are written as `1.5` or `1.0e10` (added on 2026-12-05). Double-quoted text and back-quoted text are syntax errors for now.
 - **`|` as an infix operator.** `(a | b)` is read as `;(a, b)`.
 - **A prefix operator over the limit is read anyway (2026-12-05).** When a prefix operator has a higher priority than its place allows, the reader lowers it to the limit instead of giving a syntax error. So `X = \+a` is read as `X = (\+a)`, as in SWI-Prolog, although ISO needs the parentheses. A side effect is that `p p a` is also read as `p(p(a))` after `op(500, fx, p)`, which ISO rejects. The user chose to keep this, so that `X = \+a`, which SWI-Prolog users often write, keeps working.
 - **Writing.** Operators are written without spaces, except alphanumeric ones such as `mod`, and a space is added only where two tokens would run together, such as `1- -1`. Unbound variables are written as `_G1`, `_G2`, and so on.
@@ -427,6 +447,15 @@ The name follows the way John Pool used it in the original versions.
 - **CSharpProlog** is used only in the URL of the GitHub repository and its site. John Pool created the repository with that name in 2015.
 - "Prolog for .NET" on the home page is a tagline beside the name, not a name.
 - Search engines often ignore `#`, so "C#Prolog" can be read as "C Prolog", and C-Prolog is a different, older Prolog system. So the first mention on a page says "C#Prolog (`CSProlog` on NuGet)" where it fits, and the meta description of the site lists all three spellings. Hashtags use `#CSharpProlog`.
+
+### A Prolog tutorial on the site (2026-12-05)
+
+The site will have a Prolog tutorial, written like a textbook, for readers who are new to Prolog, such as front-end web developers.
+
+- **Two goals.** The tutorial ends by building two programs, Conway's Game of Life and a converter from a small part of Markdown to HTML. Both are things that readers like to see working, and neither feels like solving a puzzle. Small versions of both already run on the current engine with its builtin predicates only.
+- **The chapters show what makes Prolog different.** The goals alone do not show it well. The Game of Life is a step by step simulation, and the Markdown converter uses cuts, so neither runs backwards. So the chapters in the middle use small examples that show relations asked in both directions (such as `append/3` and a family tree), backtracking, and a DCG that both reads and writes text. Puzzles are fine there.
+- **No new builtin predicates for now.** Readers may expect `maplist/N` and `format/2` from other Prolog systems, but both goals run without them. `maplist/N` could be added at any time as an expanding predicate, though `DefineExpandingPredicate` would need a way to mark it as a library predicate, because tutorials often ask readers to write their own `maplist/3`. A full `format/2` waits for double quoted text and streams, which are not decided yet.
+- **Not decided yet.** The list of chapters.
 
 ### Debugging: the engine reports, the host decides (2026-12-04)
 
