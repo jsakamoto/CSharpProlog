@@ -58,7 +58,8 @@
     <div class="container">
         <h2>Try it in your browser</h2>
         <p class="lead">
-            This playground runs C#Prolog with Blazor WebAssembly, right in this page. Nothing is sent to a server.
+            This playground runs C#Prolog with Blazor WebAssembly, right in this page.
+            Blazor WebAssembly runs .NET in the browser, so the C# code of C#Prolog runs on your own computer. Nothing is sent to a server.
         </p>
         <Playground />
     </div>
@@ -141,11 +142,11 @@
 
     private static readonly Feature[] features =
     [
-        new("ISO Prolog builtins", "Control constructs, exceptions, integer and float arithmetic, findall/3, bagof/3, setof/3, assert and retract, atoms, and lists."),
+        new("ISO Prolog builtins", "Control constructs, exceptions, integer and float arithmetic, findall/3, bagof/3, and setof/3 (they collect all the answers of a query into a list), assert and retract, atoms, and lists."),
         new("Made for C#", "Build terms and run queries with a small C# API. Get each solution as you move through the results with foreach."),
-        new("Runs in the browser", "SolveAsync gives control back from time to time, so a long query never freezes a Blazor WebAssembly page."),
-        new("Prolog text", "Consult Prolog programs, run queries written as text, define operators with op/3, and write grammars with DCG."),
-        new("Safe to stop", "Every query can be cancelled with a CancellationToken. The occurs check can be turned on when you need it."),
+        new("Runs in the browser", "SolveAsync, the async way to run a query from C#, gives control back from time to time. So a long query never freezes a Blazor WebAssembly page."),
+        new("Prolog text", "Consult Prolog programs, run queries written as text, define your own operators with op/3, and write parsers with DCG (definite clause grammar) rules."),
+        new("Safe to stop", "Every query can be cancelled with a CancellationToken, the usual way to stop work in .NET. You can also turn on the occurs check, which stops X = f(X) from making a term that contains itself."),
         new("Command line tool", "An interactive console with line editing and history, which can also consult Prolog files."),
     ];
 
