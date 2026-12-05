@@ -1,7 +1,10 @@
 name: github pages
 
-# Runs only by hand for now. Add a push trigger for the release branch when version 7 is released.
+# Add a push trigger for the release branch when version 7 is released.
 on:
+  push:
+    branches:
+      - vnext7/main
   workflow_dispatch:
 
 jobs:

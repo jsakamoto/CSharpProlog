@@ -3,7 +3,7 @@ name: unit tests
 on:
   push:
     branches:
-      - vnext7
+      - vnext7/main
 
 jobs:
   perform-unit-tests:
