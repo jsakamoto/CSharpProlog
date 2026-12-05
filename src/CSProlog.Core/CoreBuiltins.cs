@@ -38,6 +38,7 @@ internal static class CoreBuiltins
         AtomBuiltins.Register(engine);
         ListBuiltins.Register(engine);
         FlagBuiltins.Register(engine);
+        TraceBuiltins.Register(engine);
     }
 
     private static bool Throw(PredicateContext context, IReadOnlyList<Term> arguments)

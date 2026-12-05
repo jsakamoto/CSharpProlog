@@ -27,6 +27,24 @@ public sealed class PrologEngine
     public bool OccursCheck { get; set; }
 
     /// <summary>
+    /// Gets or sets the function that receives the ports of the procedure box model, which traced calls pass through.
+    /// Prolog code chooses what is traced with <c>trace/0</c> and <c>spy/1</c>. The engine waits for the returned task,
+    /// so a host can wait for the user before going on. When it is <see langword="null"/>, nothing is traced.
+    /// </summary>
+    public Func<TraceEvent, ValueTask<TraceAction>>? Tracer { get; set; }
+
+    // Turned on by trace/0. When it is off, only the spy points are traced.
+    internal bool TraceMode { get; set; }
+
+    // Spy points by name and arity, and by name only (for all arities).
+    internal HashSet<PredicateIndicator> SpyPoints { get; } = [];
+
+    internal HashSet<string> SpyNames { get; } = [];
+
+    internal bool IsTraced(PredicateIndicator indicator)
+        => this.Tracer is not null && (this.TraceMode || this.SpyPoints.Contains(indicator) || this.SpyNames.Contains(indicator.Name));
+
+    /// <summary>
     /// Adds a fact, or a rule in the form <c>:-(Head, Body)</c>, to the end of the database.
     /// </summary>
     /// <param name="clause">The clause to add.</param>
@@ -159,8 +177,19 @@ public sealed class PrologEngine
     {
         var variables = TermWalker.CollectVariables(query);
         using var machine = new Machine(this, query, cancellationToken);
-        while (machine.NextSolution())
+        while (true)
         {
+            var status = machine.Next(null);
+            if (status == MachineStatus.WaitingForTracer)
+            {
+                // The tracer did not answer at once. This blocks the thread, so a host that waits for the user should use SolveAsync.
+                machine.PendingTracerTask!.GetAwaiter().GetResult();
+                continue;
+            }
+            if (status == MachineStatus.NoMoreSolutions)
+            {
+                yield break;
+            }
             yield return CreateSolution(machine, variables);
         }
     }
@@ -175,6 +204,11 @@ public sealed class PrologEngine
             if (status == MachineStatus.Paused)
             {
                 await Task.Yield();
+                continue;
+            }
+            if (status == MachineStatus.WaitingForTracer)
+            {
+                await machine.PendingTracerTask!;
                 continue;
             }
             if (status == MachineStatus.NoMoreSolutions)

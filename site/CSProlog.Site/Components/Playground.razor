@@ -60,6 +60,7 @@
         Answer,
         Error,
         Info,
+        Trace,
     }
 
     private sealed record Entry(EntryKind Kind, string Text);
@@ -80,12 +81,16 @@
     private IAsyncEnumerator<TextSolution>? answers;
     private CancellationTokenSource? queryCancellation;
     private bool running;
+    private int traceLines;
     private ElementReference inputBox;
     private IJSObjectReference? module;
 
     private bool CanEdit => this.IsInteractive && !this.running;
 
     private string Prompt => this.session.Classify(this.input).IsQuery ? "?-" : "|:";
+
+    // Keeps the page responsive when a query loops with the trace on.
+    private const int MaxTraceLines = 1000;
 
     protected override void OnInitialized()
     {
@@ -113,7 +118,7 @@
     // The occurs check is on, so that a cyclic term such as X = f(X) can't freeze the page.
     private void CreateEngine()
     {
-        this.engine = new PrologEngine { OccursCheck = true };
+        this.engine = new PrologEngine { OccursCheck = true, Tracer = this.RecordTrace };
         this.output = new StringWriter();
         this.engine.SetOutput(this.output);
         this.session = new PrologSession(this.engine) { InputMode = InputMode.Consult };
@@ -163,6 +168,7 @@
     {
         try
         {
+            this.traceLines = 0;
             this.queryCancellation = new CancellationTokenSource();
             this.answers = this.engine.SolveAsync(query, this.queryCancellation.Token).GetAsyncEnumerator();
         }
@@ -238,6 +244,33 @@
         }
         this.queryCancellation?.Dispose();
         this.queryCancellation = null;
+    }
+
+    // The playground records the ports and goes on. It has no buttons to step through them yet.
+    private ValueTask<TraceAction> RecordTrace(TraceEvent e)
+    {
+        this.traceLines++;
+        if (this.traceLines <= MaxTraceLines)
+        {
+            this.FlushOutput();
+            this.AddTraceLine($"   {e.Port}: ({e.Depth}) {this.engine.FormatTerm(e.Goal)}");
+        }
+        else if (this.traceLines == MaxTraceLines + 1)
+        {
+            this.AddTraceLine($"   % The trace shows only the first {MaxTraceLines} ports of a query.");
+        }
+        return ValueTask.FromResult(TraceAction.Continue);
+    }
+
+    // Puts the trace lines that come one after another into one entry, so that a long trace adds few elements.
+    private void AddTraceLine(string line)
+    {
+        if (this.entries is [.., { Kind: EntryKind.Trace } last])
+        {
+            this.entries[^1] = last with { Text = last.Text + "\n" + line };
+            return;
+        }
+        this.Add(EntryKind.Trace, line);
     }
 
     private void Stop() => this.queryCancellation?.Cancel();

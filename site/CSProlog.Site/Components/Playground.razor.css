@@ -64,7 +64,8 @@
 }
 
 .entry.message,
-.entry.info {
+.entry.info,
+.entry.trace {
     color: var(--muted);
 }
 

@@ -27,12 +27,12 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
     private bool spaceBeforeDigit;
     private bool spaceBeforeNext;
 
-    public string Format(Term term)
+    public string Format(Term term, int maxPriority = 1200)
     {
         this.builder = new StringBuilder();
         this.spaceBeforeDigit = false;
         this.spaceBeforeNext = false;
-        this.Write(term, 1200);
+        this.Write(term, maxPriority);
         return this.builder.ToString();
     }
 
@@ -124,6 +124,11 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
         {
             var n = (int)number.Value;
             this.Emit(((char)('A' + (n % 26))).ToString() + (n >= 26 ? (n / 26).ToString(System.Globalization.CultureInfo.InvariantCulture) : ""));
+            return;
+        }
+        if (options.NumberVars && compound.Name == "$VAR" && arguments.Length == 1 && arguments[0] is Atom { Name: "_" })
+        {
+            this.Emit("_");
             return;
         }
         if (!options.IgnoreOps)

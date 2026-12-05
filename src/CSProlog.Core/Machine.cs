@@ -20,7 +20,14 @@ internal sealed class Machine : IDisposable
     private readonly PredicateContext context;
     private readonly CancellationToken cancellationToken;
     private Goal? goals;
-    private bool backtrackFirst;
+    private bool needBacktrack;
+    private int currentDepth = 1;
+
+    // A tracer report that did not finish at once. The machine waits for it, then applies its action and runs Resume.
+    private PendingReport? pendingReport;
+
+    // The traced call whose inside is skipped by TraceAction.Skip, until it exits or fails.
+    private TraceBox? skipping;
 
     // The goals that follow the work that may throw now. A catch is active while its exit marker is in them.
     private Goal? faultContinuation;
@@ -36,23 +43,19 @@ internal sealed class Machine : IDisposable
 
     public Term ResolveDeep(Term term) => this.bindings.ResolveDeep(term);
 
-    public bool NextSolution() => this.Next(null) == MachineStatus.Solution;
-
     // Runs until a solution, the end, or the deadline (a Stopwatch timestamp). At the deadline it pauses, and the next call goes on.
     public MachineStatus Next(long? deadline)
     {
-        if (this.backtrackFirst)
-        {
-            this.backtrackFirst = false;
-            if (!this.BacktrackCatching())
-            {
-                return MachineStatus.NoMoreSolutions;
-            }
-        }
         var status = this.Run(deadline);
-        this.backtrackFirst = status == MachineStatus.Solution;
+        if (status == MachineStatus.Solution)
+        {
+            this.needBacktrack = true;
+        }
         return status;
     }
+
+    // The tracer task that the machine waits for, when Next returned WaitingForTracer.
+    public Task? PendingTracerTask => this.pendingReport?.Task;
 
     public void Dispose() => this.CutTo(0);
 
@@ -61,50 +64,52 @@ internal sealed class Machine : IDisposable
         for (var steps = 1; ; steps++)
         {
             this.cancellationToken.ThrowIfCancellationRequested();
-            if (this.goals is null)
-            {
-                return MachineStatus.Solution;
-            }
-            if (deadline is not null && (steps % StepsBetweenClockChecks) == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= deadline)
-            {
-                return MachineStatus.Paused;
-            }
-            var goal = this.goals;
-            this.goals = goal.Next;
-            bool succeeded;
             try
             {
-                succeeded = this.Step(goal) || this.Backtrack();
+                if (this.pendingReport is { } pending)
+                {
+                    if (!pending.Task.IsCompleted)
+                    {
+                        return MachineStatus.WaitingForTracer;
+                    }
+                    this.pendingReport = null;
+                    this.ApplyTraceAction(pending.Box, pending.Port, pending.Task.GetAwaiter().GetResult());
+                    pending.Resume();
+                    continue;
+                }
+                if (this.needBacktrack)
+                {
+                    this.needBacktrack = false;
+                    if (!this.Backtrack())
+                    {
+                        return MachineStatus.NoMoreSolutions;
+                    }
+                    continue;
+                }
+                if (this.goals is null)
+                {
+                    return MachineStatus.Solution;
+                }
+                if (deadline is not null && (steps % StepsBetweenClockChecks) == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= deadline)
+                {
+                    return MachineStatus.Paused;
+                }
+                var goal = this.goals;
+                this.goals = goal.Next;
+                if (!this.Step(goal))
+                {
+                    this.needBacktrack = true;
+                }
             }
             catch (PrologException exception)
             {
+                // Not an exception filter, because TryCatch changes the machine and disposes iterators.
                 if (!this.TryCatch(exception))
                 {
                     throw;
                 }
-                succeeded = true;
+                this.needBacktrack = false;
             }
-            if (!succeeded)
-            {
-                return MachineStatus.NoMoreSolutions;
-            }
-        }
-    }
-
-    private bool BacktrackCatching()
-    {
-        try
-        {
-            return this.Backtrack();
-        }
-        catch (PrologException exception)
-        {
-            // Not an exception filter, because TryCatch changes the machine and disposes iterators.
-            if (!this.TryCatch(exception))
-            {
-                throw;
-            }
-            return true;
         }
     }
 
@@ -117,8 +122,72 @@ internal sealed class Machine : IDisposable
             CutGoal cut => this.StepCut(cut),
             CatchExitGoal exit => this.StepCatchExit(exit),
             FindallCollectGoal collect => this.StepFindallCollect(collect),
+            TraceExitGoal exit => this.StepTraceExit(exit),
         };
     }
+
+    private bool StepTraceExit(TraceExitGoal exit)
+    {
+        this.Report(TracePort.Exit, exit.Box, static () => { });
+        return true;
+    }
+
+    // Reports a port to the tracer, then runs "resume". If the tracer doesn't answer at once,
+    // the machine stops with WaitingForTracer, and runs "resume" after the answer comes.
+    private void Report(TracePort port, TraceBox box, Action resume)
+    {
+        var tracer = this.engine.Tracer;
+        var reported = tracer is not null
+            && this.engine.IsTraced(box.Indicator)
+            && (this.skipping is null || ReferenceEquals(box, this.skipping) || box.Depth <= this.skipping.Depth);
+        if (!reported)
+        {
+            resume();
+            return;
+        }
+        var answer = tracer!(new TraceEvent(port, this.Snapshot(box.Goal), box.Depth));
+        if (answer.IsCompletedSuccessfully)
+        {
+            this.ApplyTraceAction(box, port, answer.Result);
+            resume();
+            return;
+        }
+        this.pendingReport = new PendingReport(answer.AsTask(), box, port, resume);
+    }
+
+    private void ApplyTraceAction(TraceBox box, TracePort port, TraceAction action)
+    {
+        if (ReferenceEquals(box, this.skipping) && port is TracePort.Exit or TracePort.Fail)
+        {
+            this.skipping = null;
+        }
+        switch (action)
+        {
+            case TraceAction.Skip when port is TracePort.Call or TracePort.Redo:
+                this.skipping = box;
+                break;
+            case TraceAction.Leap:
+                this.engine.TraceMode = false;
+                break;
+            case TraceAction.Abort:
+                throw new OperationCanceledException("The tracer aborted the query.");
+        }
+    }
+
+    // The goal with its current bindings. A cyclic term is shown without following its bindings.
+    private Term Snapshot(Term goal)
+    {
+        try
+        {
+            return this.bindings.ResolveDeep(goal);
+        }
+        catch (PrologException)
+        {
+            return this.bindings.Resolve(goal);
+        }
+    }
+
+    private CallGoal NewCallGoal(Term term, int cutBarrier, Goal? next) => new(term, cutBarrier, next, this.currentDepth);
 
     private bool StepCut(CutGoal cut)
     {
@@ -138,6 +207,7 @@ internal sealed class Machine : IDisposable
 
     private bool StepCall(CallGoal goal)
     {
+        this.currentDepth = goal.Depth;
         var term = this.bindings.Resolve(goal.Term);
 
         // A goal given as a variable acts like call/1, so a cut inside it stays inside it.
@@ -150,7 +220,7 @@ internal sealed class Machine : IDisposable
                 this.CutTo(cutBarrier);
                 return true;
             case Compound { ArgumentSpan.Length: 2 } compound when compound.Name == ",":
-                this.goals = new CallGoal(compound.ArgumentSpan[0], cutBarrier, new CallGoal(compound.ArgumentSpan[1], cutBarrier, this.goals));
+                this.goals = this.NewCallGoal(compound.ArgumentSpan[0], cutBarrier, this.NewCallGoal(compound.ArgumentSpan[1], cutBarrier, this.goals));
                 return true;
             case Compound { ArgumentSpan.Length: 2 } compound when compound.Name == ";":
                 this.StepDisjunction(compound.ArgumentSpan[0], compound.ArgumentSpan[1], cutBarrier);
@@ -181,10 +251,10 @@ internal sealed class Machine : IDisposable
                 this.StepCatch(compound.ArgumentSpan[0], compound.ArgumentSpan[1], compound.ArgumentSpan[2]);
                 return true;
             case Compound { ArgumentSpan.Length: >= 1 and <= MaxCallArity } compound when compound.Name == "call":
-                this.goals = new CallGoal(this.BuildCallGoal(compound), this.choicePoints.Count, this.goals);
+                this.goals = this.NewCallGoal(this.BuildCallGoal(compound), this.choicePoints.Count, this.goals);
                 return true;
             case Atom or Compound:
-                return this.Call(term);
+                return this.Call(term, goal.Depth);
             default:
                 throw PrologErrors.TypeError("callable", term);
         }
@@ -197,8 +267,8 @@ internal sealed class Machine : IDisposable
             this.StepIfThenElse(ifThen.ArgumentSpan[0], ifThen.ArgumentSpan[1], right, cutBarrier);
             return;
         }
-        this.choicePoints.Add(new AlternativeChoicePoint(this.bindings.Mark, new CallGoal(right, cutBarrier, this.goals)));
-        this.goals = new CallGoal(left, cutBarrier, this.goals);
+        this.choicePoints.Add(new AlternativeChoicePoint(this.bindings.Mark, this.NewCallGoal(right, cutBarrier, this.goals)));
+        this.goals = this.NewCallGoal(left, cutBarrier, this.goals);
     }
 
     // The condition is opaque to cut. The then and else branches are transparent to cut.
@@ -207,9 +277,9 @@ internal sealed class Machine : IDisposable
         var height = this.choicePoints.Count;
         if (@else is not null)
         {
-            this.choicePoints.Add(new AlternativeChoicePoint(this.bindings.Mark, new CallGoal(@else, cutBarrier, this.goals)));
+            this.choicePoints.Add(new AlternativeChoicePoint(this.bindings.Mark, this.NewCallGoal(@else, cutBarrier, this.goals)));
         }
-        this.goals = new CallGoal(condition, this.choicePoints.Count, new CutGoal(height, new CallGoal(then, cutBarrier, this.goals)));
+        this.goals = this.NewCallGoal(condition, this.choicePoints.Count, new CutGoal(height, this.NewCallGoal(then, cutBarrier, this.goals)));
     }
 
     // Runs as (Goal -> fail ; true).
@@ -217,7 +287,7 @@ internal sealed class Machine : IDisposable
     {
         var height = this.choicePoints.Count;
         this.choicePoints.Add(new AlternativeChoicePoint(this.bindings.Mark, this.goals));
-        this.goals = new CallGoal(goal, this.choicePoints.Count, new CutGoal(height, new CallGoal(failAtom, height, this.goals)));
+        this.goals = this.NewCallGoal(goal, this.choicePoints.Count, new CutGoal(height, this.NewCallGoal(failAtom, height, this.goals)));
     }
 
     private void StepFindall(Term template, Term goal, Term bag)
@@ -225,7 +295,7 @@ internal sealed class Machine : IDisposable
         this.RequireListOrPartialList(bag);
         var choicePoint = new FindallChoicePoint(this.bindings.Mark, this.goals, template, bag);
         this.choicePoints.Add(choicePoint);
-        this.goals = new CallGoal(goal, this.choicePoints.Count, new FindallCollectGoal(choicePoint, this.goals));
+        this.goals = this.NewCallGoal(goal, this.choicePoints.Count, new FindallCollectGoal(choicePoint, this.goals));
     }
 
     private bool StepFindallCollect(FindallCollectGoal collect)
@@ -252,7 +322,7 @@ internal sealed class Machine : IDisposable
         var query = new Compound(",",
             new Compound("findall", new Compound("-", witness, template), inner, pairs),
             new Compound(AllSolutions.GroupsPredicateName, witness, pairs, bag, new Atom(kind)));
-        this.goals = new CallGoal(query, this.choicePoints.Count, this.goals);
+        this.goals = this.NewCallGoal(query, this.choicePoints.Count, this.goals);
     }
 
     private void RequireListOrPartialList(Term list)
@@ -268,7 +338,7 @@ internal sealed class Machine : IDisposable
     {
         var choicePoint = new CatchChoicePoint(this.bindings.Mark, this.goals, catcher, recovery);
         this.choicePoints.Add(choicePoint);
-        this.goals = new CallGoal(goal, this.choicePoints.Count, new CatchExitGoal(choicePoint, this.goals));
+        this.goals = this.NewCallGoal(goal, this.choicePoints.Count, new CatchExitGoal(choicePoint, this.goals));
     }
 
     private Term BuildCallGoal(Compound call)
@@ -288,19 +358,41 @@ internal sealed class Machine : IDisposable
         }
     }
 
-    private bool Call(Term goal)
+    private bool Call(Term goal, int depth)
     {
         var indicator = PredicateIndicator.Of(goal);
         if (!this.engine.TryGetPredicate(indicator, out var entry))
         {
             throw PrologErrors.ExistenceError(indicator);
         }
+        if (entry is ControlConstruct || indicator.Name.StartsWith('$') || !this.engine.IsTraced(indicator))
+        {
+            return this.Call(goal, entry, depth, null);
+        }
+
+        // A traced call is a box. The choice point below it reports Fail, and the goal after it reports Exit.
+        var box = new TraceBox(goal, indicator, depth);
+        this.choicePoints.Add(new TraceFailChoicePoint(this.bindings.Mark, box));
+        this.goals = new TraceExitGoal(box, this.goals);
+        this.Report(TracePort.Call, box, () =>
+        {
+            if (!this.Call(goal, entry, depth, box))
+            {
+                this.needBacktrack = true;
+            }
+        });
+        return true;
+    }
+
+    private bool Call(Term goal, PredicateEntry entry, int depth, TraceBox? box)
+    {
+        var indicator = PredicateIndicator.Of(goal);
         var arguments = goal is Compound compound ? compound.Arguments : noArguments;
         return entry switch
         {
             DeterministicBuiltin builtin => builtin.Predicate(this.context, arguments),
-            NondeterministicBuiltin builtin => this.CallIterator(builtin, arguments),
-            UserPredicate predicate => this.CallClauses(predicate, goal),
+            NondeterministicBuiltin builtin => this.CallIterator(builtin, arguments, box),
+            UserPredicate predicate => this.CallClauses(predicate, goal, depth, box),
             ExpandingBuiltin builtin => this.CallExpanding(builtin, arguments),
             ControlConstruct => throw new InvalidOperationException($"The control construct {indicator.Name}/{indicator.Arity} must be handled by the machine."),
         };
@@ -308,25 +400,25 @@ internal sealed class Machine : IDisposable
 
     private bool CallExpanding(ExpandingBuiltin builtin, IReadOnlyList<Term> arguments)
     {
-        this.goals = new CallGoal(builtin.Predicate(this.context, arguments), this.choicePoints.Count, this.goals);
+        this.goals = this.NewCallGoal(builtin.Predicate(this.context, arguments), this.choicePoints.Count, this.goals);
         return true;
     }
 
-    private bool CallIterator(NondeterministicBuiltin builtin, IReadOnlyList<Term> arguments)
+    private bool CallIterator(NondeterministicBuiltin builtin, IReadOnlyList<Term> arguments, TraceBox? box)
     {
-        var choicePoint = new IteratorChoicePoint(this.bindings.Mark, this.goals, builtin.Predicate(this.context, arguments).GetEnumerator());
+        var choicePoint = new IteratorChoicePoint(this.bindings.Mark, this.goals, builtin.Predicate(this.context, arguments).GetEnumerator(), box);
         this.choicePoints.Add(choicePoint);
         return this.ResumeIterator(choicePoint);
     }
 
-    private bool CallClauses(UserPredicate predicate, Term goal)
+    private bool CallClauses(UserPredicate predicate, Term goal, int depth, TraceBox? box)
     {
         var clauses = predicate.Clauses;
         if (clauses.IsEmpty)
         {
             return false;
         }
-        var choicePoint = new ClauseChoicePoint(this.bindings.Mark, this.goals, goal, clauses, this.choicePoints.Count);
+        var choicePoint = new ClauseChoicePoint(this.bindings.Mark, this.goals, goal, clauses, this.choicePoints.Count, depth, box);
         this.choicePoints.Add(choicePoint);
         return this.ResumeClauses(choicePoint);
     }
@@ -346,7 +438,7 @@ internal sealed class Machine : IDisposable
             {
                 this.goals = body is Atom { Name: "true" }
                     ? choicePoint.Continuation
-                    : new CallGoal(body, choicePoint.CutBarrier, choicePoint.Continuation);
+                    : new CallGoal(body, choicePoint.CutBarrier, choicePoint.Continuation, choicePoint.Depth + 1);
                 return true;
             }
         }
@@ -379,6 +471,9 @@ internal sealed class Machine : IDisposable
             this.bindings.UndoTo(choicePoint.Mark);
             var resumed = choicePoint switch
             {
+                ClauseChoicePoint { Box: { } box } clauses => this.Redo(box, () => this.ResumeClauses(clauses)),
+                IteratorChoicePoint { Box: { } box } iterator => this.Redo(box, () => this.ResumeIterator(iterator)),
+                TraceFailChoicePoint fail => this.ReportFail(fail),
                 ClauseChoicePoint clauses => this.ResumeClauses(clauses),
                 IteratorChoicePoint iterator => this.ResumeIterator(iterator),
                 AlternativeChoicePoint alternative => this.ResumeAlternative(alternative),
@@ -391,6 +486,26 @@ internal sealed class Machine : IDisposable
             }
         }
         return false;
+    }
+
+    // Reports Redo, then tries the next alternative of the traced call. Returns true, because the work goes on after the report.
+    private bool Redo(TraceBox box, Func<bool> resume)
+    {
+        this.Report(TracePort.Redo, box, () =>
+        {
+            if (!resume())
+            {
+                this.needBacktrack = true;
+            }
+        });
+        return true;
+    }
+
+    private bool ReportFail(TraceFailChoicePoint choicePoint)
+    {
+        this.choicePoints.RemoveAt(this.choicePoints.Count - 1);
+        this.Report(TracePort.Fail, choicePoint.Box, () => this.needBacktrack = true);
+        return true;
     }
 
     private bool ResumeAlternative(AlternativeChoicePoint choicePoint)
@@ -437,7 +552,7 @@ internal sealed class Machine : IDisposable
             this.bindings.UndoTo(exit.ChoicePoint.Mark);
             if (this.bindings.Unify(ball, exit.ChoicePoint.Catcher))
             {
-                this.goals = new CallGoal(exit.ChoicePoint.Recovery, this.choicePoints.Count, exit.ChoicePoint.Continuation);
+                this.goals = this.NewCallGoal(exit.ChoicePoint.Recovery, this.choicePoints.Count, exit.ChoicePoint.Continuation);
                 return true;
             }
         }
@@ -465,4 +580,10 @@ internal enum MachineStatus
     Solution,
     NoMoreSolutions,
     Paused,
+    WaitingForTracer,
 }
+
+/// <summary>
+/// A tracer report that the machine waits for.
+/// </summary>
+internal sealed record PendingReport(Task<TraceAction> Task, TraceBox Box, TracePort Port, Action Resume);

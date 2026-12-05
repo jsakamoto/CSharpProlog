@@ -108,3 +108,27 @@ var engine = new PrologEngine { OccursCheck = true };
 ```
 
 Prolog code can also change it with `set_prolog_flag(occurs_check, true)`. A change takes effect right away, even in a running query.
+
+## Tracing
+
+Set `Tracer` to see each step of a query. The engine calls it at each port of a traced call. The ports are Call, Exit, Redo, and Fail. The returned `TraceAction` tells the engine what to do next.
+
+```csharp
+engine.Tracer = e =>
+{
+    Console.WriteLine($"{e.Port}: ({e.Depth}) {engine.FormatTerm(e.Goal)}");
+    return ValueTask.FromResult(TraceAction.Continue);
+};
+engine.Solve("trace, member(X, [a, b]).").ToList();
+```
+
+| `TraceAction` | What the engine does |
+| --- | --- |
+| `Continue` | Goes on. |
+| `Skip` | Hides the steps inside this call, until it exits or fails. |
+| `Leap` | Turns off the trace mode, and goes on until a spy point. |
+| `Abort` | Stops the query. It throws `OperationCanceledException`. |
+
+Calls are traced after `trace/0`, until `notrace/0`. A predicate with a spy point (`spy/1`) is always traced. Control constructs such as `,/2` and `!/0` are not traced.
+
+The tracer can wait, for example for a button. Use `SolveAsync` then. `Solve` blocks the thread until the tracer answers.

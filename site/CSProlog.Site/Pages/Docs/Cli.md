@@ -39,6 +39,28 @@ false.
 - The arrow keys bring back earlier input. The history is saved in `~/.csprolog/history`.
 - `halt.` or Ctrl+D ends the console. `halt(N).` ends it with the exit code `N`.
 
+## Tracing
+
+`trace.` turns on tracing, and `notrace.` turns it off. `spy(Name/Arity).` traces only that predicate. While tracing, the console shows each step of a call and waits for a key.
+
+```
+?- trace.
+true.
+?- member(X, [a]).
+   Call: (1) member(_G1,[a]) ? creep
+   Exit: (1) member(a,[a]) ? creep
+X = a.
+```
+
+| Key | Action |
+| --- | --- |
+| Enter, `c`, or space | Goes to the next step (creep). |
+| `s` | Skips the steps inside this call. |
+| `l` | Turns off tracing, and goes on until a spy point (leap). |
+| `a` | Stops the query (abort). |
+
+Call, Exit, Redo, and Fail are the ports of the call. The number in parentheses is the depth of the call. With redirected input, the console shows the steps and does not wait.
+
 ## Files
 
 Files given on the command line are consulted first.

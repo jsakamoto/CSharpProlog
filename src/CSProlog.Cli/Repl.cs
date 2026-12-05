@@ -15,7 +15,7 @@ internal sealed class Repl
     public Repl(CommandLineOptions options)
     {
         this.options = options;
-        var engine = new PrologEngine();
+        var engine = new PrologEngine { Tracer = this.Trace };
         CliBuiltins.Register(engine);
         this.session = new PrologSession(engine) { InputMode = options.InputMode };
     }
@@ -164,6 +164,42 @@ internal sealed class Repl
                 case '\r' or '\n' or '.' or 'c' or 'a':
                     return false;
             }
+        }
+    }
+
+    // Shows each traced port. On a terminal, it waits for a key, as the tracers of other Prolog systems do.
+    private ValueTask<TraceAction> Trace(TraceEvent e)
+    {
+        var line = $"   {e.Port}: ({e.Depth}) {this.session.Engine.FormatTerm(e.Goal)}";
+        if (!this.interactive)
+        {
+            Console.WriteLine(line);
+            return ValueTask.FromResult(TraceAction.Continue);
+        }
+        Console.Write(line + " ? ");
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            TraceAction? action = key.Key == ConsoleKey.Enter ? TraceAction.Continue : key.KeyChar switch
+            {
+                'c' or ' ' => TraceAction.Continue,
+                's' => TraceAction.Skip,
+                'l' => TraceAction.Leap,
+                'a' => TraceAction.Abort,
+                _ => null,
+            };
+            if (action is { } chosen)
+            {
+                Console.WriteLine(chosen switch
+                {
+                    TraceAction.Skip => "skip",
+                    TraceAction.Leap => "leap",
+                    TraceAction.Abort => "abort",
+                    _ => "creep",
+                });
+                return ValueTask.FromResult(chosen);
+            }
+            Console.Write("\n   Enter or c: creep, s: skip, l: leap, a: abort ? ");
         }
     }
 

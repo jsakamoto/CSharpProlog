@@ -27,7 +27,111 @@ internal static class SyntaxBuiltins
         engine.DefineExpandingPredicate("phrase", 2, static (context, arguments) => Phrase(context, arguments[0], arguments[1], new Atom(Atom.EmptyListName)));
         engine.DefineExpandingPredicate("phrase", 3, static (context, arguments) => Phrase(context, arguments[0], arguments[1], arguments[2]));
         engine.DefineDeterministicPredicate("discontiguous", 1, static (_, _) => true);
+        engine.DefineDeterministicPredicate("listing", 0, static (context, _) => Listing(context, null));
+        engine.DefineDeterministicPredicate("listing", 1, static (context, arguments) => Listing(context, arguments[0]));
         engine.DefineExpandingPredicate("initialization", 1, static (_, arguments) => arguments[0]);
+    }
+
+    // listing/0 lists all predicates defined by clauses. listing/1 takes Name/Arity, or a Name for all arities.
+    private static bool Listing(PredicateContext context, Term? specification)
+    {
+        Func<PredicateIndicator, bool> selected = _ => true;
+        if (specification is not null)
+        {
+            switch (context.Resolve(specification))
+            {
+                case Atom atom:
+                    selected = indicator => indicator.Name == atom.Name;
+                    break;
+                case Compound { Name: "/", ArgumentSpan.Length: 2 } pair when context.Resolve(pair.ArgumentSpan[0]) is Atom name && context.Resolve(pair.ArgumentSpan[1]) is Integer arity:
+                    selected = indicator => indicator.Name == name.Name && indicator.Arity == arity.Value;
+                    break;
+                case Var:
+                    throw PrologErrors.InstantiationError();
+                case var other:
+                    throw PrologErrors.TypeError("predicate_indicator", context.ResolveDeep(other));
+            }
+        }
+        var state = context.GetState<SyntaxState>();
+        foreach (var (indicator, entry) in context.Engine.GetPredicates())
+        {
+            if (entry is UserPredicate { Clauses.IsEmpty: false } predicate && selected(indicator))
+            {
+                ListClauses(predicate, state);
+            }
+        }
+        return true;
+    }
+
+    private static void ListClauses(UserPredicate predicate, SyntaxState state)
+    {
+        var output = state.Output;
+        foreach (var clause in predicate.Clauses)
+        {
+            var (head, body) = NameVariables(clause.Head, clause.Body);
+            var writer = new TermWriter(state.Operators, WriteOptions.Writeq);
+            if (body is Atom { Name: "true" })
+            {
+                output.WriteLine(writer.Format(head) + ".");
+                continue;
+            }
+            output.WriteLine(writer.Format(head) + " :-");
+            var goals = Conjuncts(body).ToList();
+            for (var i = 0; i < goals.Count; i++)
+            {
+                output.WriteLine("    " + writer.Format(goals[i], 999) + (i < goals.Count - 1 ? "," : "."));
+            }
+        }
+        output.WriteLine();
+    }
+
+    // Names variables A, B, C, and so on, in the order they appear. A variable that appears only once is written as _.
+    private static (Term Head, Term Body) NameVariables(Term head, Term body)
+    {
+        var counts = new Dictionary<Var, int>(ReferenceEqualityComparer.Instance);
+        var order = new List<Var>();
+        var pending = new Stack<Term>([body, head]);
+        while (pending.TryPop(out var term))
+        {
+            switch (term)
+            {
+                case Var variable:
+                    if (counts.TryGetValue(variable, out var count))
+                    {
+                        counts[variable] = count + 1;
+                    }
+                    else
+                    {
+                        counts[variable] = 1;
+                        order.Add(variable);
+                    }
+                    break;
+                case Compound compound:
+                    for (var i = compound.ArgumentSpan.Length - 1; i >= 0; i--)
+                    {
+                        pending.Push(compound.ArgumentSpan[i]);
+                    }
+                    break;
+            }
+        }
+        var names = new Dictionary<Var, Term>(ReferenceEqualityComparer.Instance);
+        var next = 0;
+        foreach (var variable in order)
+        {
+            names[variable] = counts[variable] == 1 ? new Compound("$VAR", new Atom("_")) : new Compound("$VAR", new Integer(next++));
+        }
+        Term Rename(Term term) => TermWalker.Map(term, static t => t, variable => names[variable]);
+        return (Rename(head), Rename(body));
+    }
+
+    private static IEnumerable<Term> Conjuncts(Term body)
+    {
+        while (body is Compound { Name: ",", ArgumentSpan.Length: 2 } conjunction)
+        {
+            yield return conjunction.ArgumentSpan[0];
+            body = conjunction.ArgumentSpan[1];
+        }
+        yield return body;
     }
 
     private static bool Write(PredicateContext context, Term term, WriteOptions options)

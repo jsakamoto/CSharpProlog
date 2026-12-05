@@ -81,6 +81,10 @@ Lengths and positions count Unicode code points.
 
 `current_prolog_flag/2`, `set_prolog_flag/2`. The flags are `occurs_check` (which can be changed), `bounded`, `max_arity`, and `integer_rounding_function`.
 
+## Debugging
+
+`trace/0`, `notrace/0`, `spy/1`, `nospy/1`. `spy/1` and `nospy/1` take `Name/Arity`, `Name` for all arities, or a list of them. They only choose which calls are reported. The host shows the report, such as the [command line tool](docs/cli) or the playground. In a C# app without a tracer, they do nothing. See [C# API](docs/csharp-api).
+
 ## In the CSProlog.Syntax package
 
 | Predicates | Notes |
@@ -90,6 +94,7 @@ Lengths and positions count Unicode code points.
 | `nl/0`, `tab/1` | |
 | `phrase/2`, `phrase/3` | |
 | `discontiguous/1`, `initialization/1` | |
+| `listing/0`, `listing/1` | `listing/1` takes `Name` or `Name/Arity`. `listing/0` lists all user predicates. |
 
 ## In the command line tool only
 

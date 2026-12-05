@@ -112,4 +112,20 @@ public class CliTest
         var (exitCode, _) = await CliRunner.RunAsync("", "--input-mode foo");
         exitCode.Is(1);
     }
+
+    [Test]
+    public async Task Trace_ShowsThePortsWithoutWaiting()
+    {
+        var (_, output) = await CliRunner.RunAsync("trace.\nmember(X, [a]).\n");
+        output.Is("""
+            true ;
+            false.
+               Call: (1) member(_G1,[a])
+               Exit: (1) member(a,[a])
+            X = a ;
+               Redo: (1) member(_G1,[a])
+               Fail: (1) member(_G1,[a])
+            false.
+            """.ReplaceLineEndings("\n"));
+    }
 }

@@ -406,6 +406,39 @@ The CLI uses [PrettyPrompt](https://www.nuget.org/packages/PrettyPrompt/) for li
 - **Shared error format.** `PrologSession.FormatError` formats errors the same way for the CLI and the playground.
 - **Deployment.** `.github/workflows/gh-pages.yml` runs only by hand (`workflow_dispatch`). A push trigger for the release branch will be added when version 7 is released.
 
+### Debugging: the engine reports, the host decides (2026-12-04)
+
+Debugging must not assume a CLI. Printing each step, stopping, and waiting for a key make sense only in a console, not in a C# app or a Blazor page that embeds the engine.
+
+- The core engine only reports each port of the procedure box model (Call, Exit, Redo, and Fail) to the host, with the goal and the depth of the call. It neither prints nor stops by itself.
+- The host receives the reports through a property of the engine.
+
+```csharp
+public Func<TraceEvent, ValueTask<TraceAction>>? Tracer { get; set; }
+```
+
+- The returned `TraceAction` tells the engine what to do next, such as going on, skipping the inside of the call, or aborting. The function can wait, so the CLI can wait for a key and the playground can wait for a button, without freezing the page.
+- A `Func` property was chosen over an interface, which is more work to implement, and over an event that returns a task, which allows several listeners and then needs a rule to combine their answers. One engine needs only one tracer. A host that also wants a log can do both in one function.
+- `ValueTask` was chosen over `Task`, because the tracer is called very often and usually answers at once.
+- Prolog predicates such as `trace/0` and `spy/1` only choose which ports are reported.
+- The CLI uses this to give the usual step-by-step tracing of Prolog systems.
+
+Decided on the same day, for the first version.
+
+- **`trace/0` without a tracer does nothing.** Without `Tracer`, no port is reported, so `trace/0` only turns the trace mode on. The parser package does not write a trace of its own.
+- **First scope.** The engine part, the predicates `trace/0`, `notrace/0`, `spy/1`, and `nospy/1`, the step-by-step tracing in the CLI, and `listing/0` and `listing/1` in the parser package.
+- **The playground only records the trace.** It shows each port in the transcript and goes on, up to 1000 ports a query. Buttons to go step by step can come later.
+
+How it works now.
+
+- `TraceAction` has four values. `Continue` goes on. `Skip` hides the ports inside the call until it exits or fails. `Leap` turns the trace mode off and goes on until a spy point. `Abort` stops the query with `OperationCanceledException`, the same as cancelling it.
+- A port is reported when `Tracer` is set and the trace mode is on, or the predicate has a spy point. `spy/1` takes `Name/Arity`, `Name` for all arities, or a list of them.
+- Control constructs, such as `,/2`, `;/2`, `!/0`, and `call/N`, and predicates whose name starts with `$` are not reported. The predicates they call are reported.
+- The depth of a goal of the query is 1, and the goals in the body of a clause are one deeper than the call of the clause.
+- When the tracer does not answer at once, `SolveAsync` waits for it without blocking. `Solve` blocks the thread until it answers. A host that waits for the user, such as a UI, should use `SolveAsync`.
+- The machine keeps the box of a traced call (`TraceBox`), a goal that reports Exit (`TraceExitGoal`), and a choice point that reports Fail (`TraceFailChoicePoint`) in its own data, so tracing adds no C# recursion.
+
+
 ## Open questions
 
 None at the moment.
@@ -418,3 +451,5 @@ Limits of the current implementation that are known and not fixed yet. Remove an
 - **Deeply nested arithmetic expressions.** `is/2` and the arithmetic comparisons evaluate an expression by C# recursion (`Arithmetic.Evaluate`). An expression nested tens of thousands of levels deep can overflow the C# stack. This is the same kind of problem as the item above.
 - **`select/3` with two partial lists.** `select(X, List, Rest)` works when `List` or `Rest` is a proper list. When both are partial lists, it throws `instantiation_error`, while other Prolog systems give an endless series of answers.
 - **Other operations on cyclic terms.** Only copying and resolving detect cyclic terms. Unifying two cyclic terms, comparing them, or walking a cyclic list (for example `length/2` on `L = [a|L]`) can run forever. Turning on the occurs check (`PrologEngine.OccursCheck`) prevents cyclic terms entirely.
+- **Redo is reported only where the next answer comes from.** When backtracking resumes a choice point inside a call, Redo is reported for the call that owns the choice point, not for the calls around it. Other Prolog systems report Redo for each box on the way in.
+- **No Exception port.** When an error passes through a traced call, the tracer gets no report for it.

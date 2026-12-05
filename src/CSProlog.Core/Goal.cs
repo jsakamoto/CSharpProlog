@@ -11,9 +11,12 @@ internal closed class Goal(Goal? next)
 /// <summary>
 /// A term to call.
 /// </summary>
-internal sealed class CallGoal(Term term, int cutBarrier, Goal? next) : Goal(next)
+internal sealed class CallGoal(Term term, int cutBarrier, Goal? next, int depth = 1) : Goal(next)
 {
     public Term Term { get; } = term;
+
+    // The depth of the call, which tracing reports. A goal of the query has the depth 1.
+    public int Depth { get; } = depth;
 
     // A cut in this goal removes the choice points above this height.
     public int CutBarrier { get; } = cutBarrier;
@@ -42,4 +45,24 @@ internal sealed class CatchExitGoal(CatchChoicePoint choicePoint, Goal? next) : 
 internal sealed class FindallCollectGoal(FindallChoicePoint choicePoint, Goal? next) : Goal(next)
 {
     public FindallChoicePoint ChoicePoint { get; } = choicePoint;
+}
+
+/// <summary>
+/// Reports the Exit port of a traced call, which has just succeeded.
+/// </summary>
+internal sealed class TraceExitGoal(TraceBox box, Goal? next) : Goal(next)
+{
+    public TraceBox Box { get; } = box;
+}
+
+/// <summary>
+/// One traced call of a predicate, a "box" of the procedure box model.
+/// </summary>
+internal sealed class TraceBox(Term goal, PredicateIndicator indicator, int depth)
+{
+    public Term Goal { get; } = goal;
+
+    public PredicateIndicator Indicator { get; } = indicator;
+
+    public int Depth { get; } = depth;
 }

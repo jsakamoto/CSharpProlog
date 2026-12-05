@@ -15,9 +15,13 @@ internal closed class ChoicePoint(int mark, Goal? continuation)
 /// <summary>
 /// The remaining clauses of a call to a user predicate.
 /// </summary>
-internal sealed class ClauseChoicePoint(int mark, Goal? continuation, Term goal, ImmutableList<Clause> clauses, int cutBarrier)
+internal sealed class ClauseChoicePoint(int mark, Goal? continuation, Term goal, ImmutableList<Clause> clauses, int cutBarrier, int depth, TraceBox? box)
     : ChoicePoint(mark, continuation)
 {
+    public int Depth { get; } = depth;
+
+    public TraceBox? Box { get; } = box;
+
     public Term Goal { get; } = goal;
 
     public ImmutableList<Clause> Clauses { get; } = clauses;
@@ -30,9 +34,11 @@ internal sealed class ClauseChoicePoint(int mark, Goal? continuation, Term goal,
 /// <summary>
 /// The running iterator of a nondeterministic builtin predicate.
 /// </summary>
-internal sealed class IteratorChoicePoint(int mark, Goal? continuation, IEnumerator<bool> iterator)
+internal sealed class IteratorChoicePoint(int mark, Goal? continuation, IEnumerator<bool> iterator, TraceBox? box)
     : ChoicePoint(mark, continuation)
 {
+    public TraceBox? Box { get; } = box;
+
     public IEnumerator<bool> Iterator { get; } = iterator;
 }
 
@@ -63,4 +69,12 @@ internal sealed class FindallChoicePoint(int mark, Goal? continuation, Term temp
     public Term Bag { get; } = bag;
 
     public List<Term> Results { get; } = [];
+}
+
+/// <summary>
+/// Reports the Fail port of a traced call when backtracking reaches it, then lets backtracking go on.
+/// </summary>
+internal sealed class TraceFailChoicePoint(int mark, TraceBox box) : ChoicePoint(mark, null)
+{
+    public TraceBox Box { get; } = box;
 }
