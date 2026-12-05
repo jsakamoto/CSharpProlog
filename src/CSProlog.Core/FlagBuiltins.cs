@@ -5,7 +5,14 @@ namespace CSProlog;
 /// </summary>
 internal static class FlagBuiltins
 {
-    private static readonly string[] flagNames = ["bounded", "max_arity", "integer_rounding_function", "occurs_check"];
+    // Each flag with the function that reads its value. The order is the order in which current_prolog_flag/2 lists them.
+    private static readonly (string Name, Func<PrologEngine, Term> GetValue)[] flags =
+    [
+        ("bounded", static _ => new Atom("false")),
+        ("max_arity", static _ => new Atom("unbounded")),
+        ("integer_rounding_function", static _ => new Atom("toward_zero")),
+        ("occurs_check", static engine => new Atom(engine.OccursCheck ? "true" : "false")),
+    ];
 
     public static void Register(PrologEngine engine)
     {
@@ -13,14 +20,7 @@ internal static class FlagBuiltins
         engine.DefineDeterministicPredicate("set_prolog_flag", 2, SetPrologFlag);
     }
 
-    private static Term GetValue(PrologEngine engine, string flag) => flag switch
-    {
-        "bounded" => new Atom("false"),
-        "max_arity" => new Atom("unbounded"),
-        "integer_rounding_function" => new Atom("toward_zero"),
-        "occurs_check" => new Atom(engine.OccursCheck ? "true" : "false"),
-        _ => throw new ArgumentOutOfRangeException(nameof(flag)),
-    };
+    private static Func<PrologEngine, Term>? FindFlag(string name) => Array.Find(flags, flag => flag.Name == name).GetValue;
 
     private static IEnumerable<bool> CurrentPrologFlag(PredicateContext context, IReadOnlyList<Term> arguments)
     {
@@ -28,13 +28,13 @@ internal static class FlagBuiltins
         switch (flag)
         {
             case Var:
-                foreach (var name in flagNames)
+                foreach (var (name, getValue) in flags)
                 {
-                    yield return context.Unify(flag, new Atom(name)) && context.Unify(arguments[1], GetValue(context.Engine, name));
+                    yield return context.Unify(flag, new Atom(name)) && context.Unify(arguments[1], getValue(context.Engine));
                 }
                 break;
-            case Atom atom when flagNames.Contains(atom.Name):
-                yield return context.Unify(arguments[1], GetValue(context.Engine, atom.Name));
+            case Atom atom when FindFlag(atom.Name) is { } getValue:
+                yield return context.Unify(arguments[1], getValue(context.Engine));
                 break;
             case Atom atom:
                 throw PrologErrors.DomainError("prolog_flag", atom);
@@ -55,7 +55,7 @@ internal static class FlagBuiltins
         {
             throw PrologErrors.TypeError("atom", context.ResolveDeep(flag));
         }
-        if (!flagNames.Contains(atom.Name))
+        if (FindFlag(atom.Name) is null)
         {
             throw PrologErrors.DomainError("prolog_flag", atom);
         }
