@@ -526,7 +526,16 @@ internal sealed class Machine : IDisposable
     // Looks for an active catch/3 whose catcher unifies with the ball, from the innermost one outward.
     private bool TryCatch(PrologException exception)
     {
-        var ball = this.bindings.CopyResolved(exception.ErrorTerm);
+        // A ball about a cyclic term, such as type_error(acyclic_term, X) with X = f(X), cannot be copied, so it is used as it is.
+        Term ball;
+        try
+        {
+            ball = this.bindings.CopyResolved(exception.ErrorTerm);
+        }
+        catch (PrologException)
+        {
+            ball = exception.ErrorTerm;
+        }
         for (var goal = this.faultContinuation; goal is not null; goal = goal.Next)
         {
             if (goal is not CatchExitGoal exit)

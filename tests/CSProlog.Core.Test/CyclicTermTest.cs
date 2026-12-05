@@ -16,6 +16,17 @@ public class CyclicTermTest
             .IsError(C("type_error", A("acyclic_term"), l));
     }
 
+    // The ball holds the cyclic term, so catch/3 cannot copy it as it copies other balls.
+    [Test]
+    public void TheErrorAboutACyclicTerm_CanBeCaught()
+    {
+        var engine = new PrologEngine();
+        var (x, y) = (new Var("X"), new Var("Y"));
+        var catcher = C("error", C("type_error", A("acyclic_term"), new Var("_")), new Var("_"));
+        var query = And(C("=", x, C("f", x)), C("catch", C("copy_term", x, y), catcher, A("true")));
+        engine.Solve(C("\\+", C("\\+", query))).Count().Is(1);
+    }
+
     [Test]
     public void SharedSubterms_AreNotCyclic()
     {
