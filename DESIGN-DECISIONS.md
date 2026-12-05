@@ -11,6 +11,7 @@ Add an entry when a decision is made. Write what was decided and, if it was give
 - **Design from scratch.** The rewrite is designed from a clean slate. The current code in this repository is not a model to follow.
 - **Avoid global state.** Avoid anything that works like a global variable, such as static mutable fields or registries shared by the whole process.
 - **Works in Blazor WebAssembly.** The packages are also used inside Blazor WebAssembly. A GitHub Pages site is planned, with an introduction page, a playground (a CLI-like page where each line of Prolog text is passed to the engine and the results pile up), and help documents. So the packages must not depend on the file system, must work with trimming, and must not need reflection.
+- **License.** The rewrite is licensed under the Mozilla Public License 2.0 (MPL-2.0). The old implementation was LGPL v3, and its license file is kept in `legacy/`. A new `LICENSE` and `README.md` for the repository root will be written later.
 
 ## Decisions
 

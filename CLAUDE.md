@@ -4,7 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-C#Prolog: a Prolog interpreter written in C#, originally by John Pool (2007-2015), published on NuGet as `CSProlog` (LGPL v3). Older documentation, including release notes before v5, lives only in `README (2007-2014).pdf` / `.doc`. The `Docu/` folder holds third-party reference papers, not project docs.
+C#Prolog: a Prolog interpreter written in C#, originally by John Pool (2007-2015), published on NuGet as `CSProlog` (LGPL v3).
+
+`legacy/` keeps the documents of the old implementation for historical reasons: its `README.md`, `README.txt`, `LICENSE` (LGPL v3), `README (2007-2014).pdf` / `.doc` (the only place with release notes before v5), and `Docu/` (third-party reference papers, not project docs). They do not describe the rewrite.
+
+The rewrite will be licensed under the Mozilla Public License 2.0. A new `LICENSE` and `README.md` for the repository root are not written yet.
 
 ## Planned rewrite
 
