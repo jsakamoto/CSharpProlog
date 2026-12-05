@@ -62,5 +62,5 @@ likes(carol, prolog).
 The boxes are enough for this tutorial. When you want more room, there are other ways.
 
 - The [playground](./#try-it) on the home page works like the console of a Prolog system.
-- The [command line tool](docs/cli) `csprolog` runs on your computer and can load Prolog files.
+- The [command line tool](docs/cli) `csprolog` runs on your computer and can load Prolog files. By default, it runs every line you type as a query. To add clauses in the console, as in the boxes of this tutorial, start it with `csprolog --input-mode consult`. Then a line that starts with `?- ` is a query.
 - C# programs can use the engine through the [C# API](docs/csharp-api).
