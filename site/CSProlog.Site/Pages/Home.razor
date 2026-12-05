@@ -1,4 +1,5 @@
 @page "/"
+@inject NavigationManager Navigation
 
 <PageTitle>CSProlog - A Prolog interpreter for .NET</PageTitle>
 
@@ -11,10 +12,20 @@
             run it in the browser with Blazor WebAssembly, or use it from the command line.
         </p>
         <div class="hero-buttons">
-            <a class="btn btn-primary" href="playground">Try it in your browser</a>
+            <a class="btn btn-primary" href="./#try-it">Try it in your browser</a>
             <a class="btn btn-outline" href="docs/getting-started">Get started</a>
         </div>
         <div class="install"><PrismizorCodeBlock Language="shell" Code="dotnet add package CSProlog" /></div>
+    </div>
+</section>
+
+<section class="section section-alt try-it" id="try-it" tabindex="-1" @ref="this.tryIt">
+    <div class="container">
+        <h2>Try it in your browser</h2>
+        <p class="lead">
+            This playground runs CSProlog with Blazor WebAssembly, right in this page. Nothing is sent to a server.
+        </p>
+        <Playground />
     </div>
 </section>
 
@@ -73,6 +84,24 @@
 </section>
 
 @code {
+    private ElementReference tryIt;
+
+    // Blazor does not scroll to the fragment when it comes from another page, such as "Playground" in the header of a document.
+    // Focusing the section scrolls it into view, without JavaScript.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && new Uri(this.Navigation.Uri).Fragment == "#try-it")
+        {
+            try
+            {
+                await this.tryIt.FocusAsync();
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+
     private sealed record Feature(string Title, string Text);
 
     private static readonly Feature[] features =

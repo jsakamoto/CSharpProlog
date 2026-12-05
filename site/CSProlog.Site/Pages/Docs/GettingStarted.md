@@ -54,5 +54,5 @@ Console.WriteLine(solution); // Who = ann
 
 ## Try it without writing code
 
-- The [playground](playground) runs CSProlog in your browser.
+- The [playground](./#try-it) on the home page runs CSProlog in your browser.
 - The [command line tool](docs/cli) gives you an interactive Prolog console in your terminal.

@@ -42,6 +42,11 @@
     font-size: .9rem;
 }
 
+/* With little content, the entries start at the top. With more, the box stays scrolled to the newest entry. */
+.transcript-content {
+    margin-bottom: auto;
+}
+
 .entry {
     margin: 0 0 .35rem;
     white-space: pre-wrap;

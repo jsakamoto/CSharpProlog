@@ -12,6 +12,16 @@
     --code-operator: light-dark(#5a5a5a, #d4d4d4);
 }
 
+@property --code-text { syntax: "<color>"; inherits: true; initial-value: #1f1f1f; }
+@property --code-comment { syntax: "<color>"; inherits: true; initial-value: #008000; }
+@property --code-keyword { syntax: "<color>"; inherits: true; initial-value: #0000ff; }
+@property --code-string { syntax: "<color>"; inherits: true; initial-value: #a31515; }
+@property --code-number { syntax: "<color>"; inherits: true; initial-value: #098658; }
+@property --code-function { syntax: "<color>"; inherits: true; initial-value: #795e26; }
+@property --code-type { syntax: "<color>"; inherits: true; initial-value: #267f99; }
+@property --code-variable { syntax: "<color>"; inherits: true; initial-value: #001080; }
+@property --code-operator { syntax: "<color>"; inherits: true; initial-value: #5a5a5a; }
+
 pre[class*="language-"] {
     margin: 0 0 1.25rem;
     padding: 1rem 1.25rem;
