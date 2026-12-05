@@ -145,3 +145,5 @@ v7 is a new implementation, but it would not exist without all this work. Many t
 ## License
 
 The rewrite is licensed under the [Mozilla Public License 2.0](https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/LICENSE). The old implementation was licensed under the GNU LGPL v3 (see [legacy/LICENSE](https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/legacy/LICENSE)).
+
+The `CSProlog.Cli` package contains third-party libraries. See the [third party notices](https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/THIRD-PARTY-NOTICES.txt) for their licenses.
