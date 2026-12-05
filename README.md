@@ -1,4 +1,4 @@
-# C#Prolog [![NuGet Package](https://img.shields.io/nuget/v/CSProlog.svg)](https://www.nuget.org/packages/CSProlog/)
+# C#Prolog [![NuGet Package](https://img.shields.io/nuget/v/CSProlog.svg)](https://www.nuget.org/packages/CSProlog/) [![unit tests](https://github.com/jsakamoto/CSharpProlog/actions/workflows/unit-tests.yml/badge.svg?branch=vnext7/main)](https://github.com/jsakamoto/CSharpProlog/actions/workflows/unit-tests.yml)
 
 A Prolog interpreter written in C#, for .NET. It is published on NuGet as `CSProlog`.
 
