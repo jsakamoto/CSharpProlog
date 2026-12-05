@@ -118,6 +118,23 @@ public class ArithmeticTest
         EvaluateError(C("/", F(1.0), F(0.0))).IsError(C("evaluation_error", A("zero_divisor")));
     }
 
+    // 10^400 is too large for a double, so these must not turn it into a float before dividing.
+    [Test]
+    public void Is_Division_OfIntegersTooLargeForAFloat()
+    {
+        var large = C("^", I(10), I(400));
+        EvaluateError(C("/", large, I(0))).IsError(C("evaluation_error", A("zero_divisor")));
+        Evaluate(C("/", large, C("^", I(10), I(399)))).Is(F(10.0));
+        Evaluate(C("/", C("-", large), C("*", I(4), C("^", I(10), I(399))))).Is(F(-2.5));
+        Evaluate(C("/", C("^", I(10), I(399)), C("-", large))).Is(F(-0.1));
+        Evaluate(C("/", I(1), large)).Is(F(0.0));
+        EvaluateError(C("/", large, I(3))).IsError(C("evaluation_error", A("float_overflow")));
+
+        // 2^60 + 1 is not exact as a double. The quotient is rounded once, to the nearest double.
+        var beyondDouble = C("+", C("^", I(2), I(60)), I(1));
+        Evaluate(C("/", beyondDouble, I(1))).Is(F(1152921504606846976.0));
+    }
+
     [Test]
     public void Is_Powers()
     {

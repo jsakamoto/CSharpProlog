@@ -63,6 +63,9 @@ internal readonly struct Number
 /// </summary>
 internal static class Arithmetic
 {
+    // Integers up to 2^53 turn into a double without rounding.
+    private static readonly BigInteger maxExactInteger = BigInteger.One << 53;
+
     public static void Register(PrologEngine engine)
     {
         engine.DefineDeterministicPredicate("is", 2, static (context, arguments) => context.Unify(arguments[0], Evaluate(context, arguments[1]).ToTerm()));
@@ -140,7 +143,7 @@ internal static class Arithmetic
         "*" => x.IsFloat || y.IsFloat ? Number.Of(x.ToDouble() * y.ToDouble()) : Number.Of(x.Integer * y.Integer),
 
         // As in ISO Prolog, "/" gives a float even for two integers, such as 4 / 2 = 2.0.
-        "/" => Number.Of(x.ToDouble() / NonZero(y).ToDouble()),
+        "/" => Divide(x, NonZero(y)),
         "//" => Number.Of(BigInteger.Divide(RequireInteger(x), NonZeroInteger(y))),
         "rem" => Number.Of(BigInteger.Remainder(RequireInteger(x), NonZeroInteger(y))),
         "div" => Number.Of(FloorDivide(RequireInteger(x), NonZeroInteger(y))),
@@ -161,6 +164,22 @@ internal static class Arithmetic
     private static BigInteger RequireInteger(Number value) => value.IsFloat ? throw PrologErrors.TypeError("integer", value.ToTerm()) : value.Integer;
 
     private static Number NonZero(Number value) => value.IsZero ? throw PrologErrors.EvaluationError("zero_divisor") : value;
+
+    private static Number Divide(Number x, Number y)
+    {
+        if (x.IsFloat || y.IsFloat || (BigInteger.Abs(x.Integer) <= maxExactInteger && BigInteger.Abs(y.Integer) <= maxExactInteger))
+        {
+            return Number.Of(x.ToDouble() / y.ToDouble());
+        }
+
+        // Integers that a double cannot hold, such as 10^400 / 10^399, are divided as integers first,
+        // keeping about 64 bits of the quotient, and then scaled back.
+        var (dividend, divisor) = (BigInteger.Abs(x.Integer), BigInteger.Abs(y.Integer));
+        var shift = (int)(divisor.GetBitLength() - dividend.GetBitLength() + 64);
+        var quotient = shift >= 0 ? (dividend << shift) / divisor : dividend / (divisor << -shift);
+        var value = Math.ScaleB((double)quotient, -shift);
+        return Number.Of(x.Integer.Sign * y.Integer.Sign < 0 ? -value : value);
+    }
 
     private static BigInteger NonZeroInteger(Number value) => RequireInteger(value).IsZero ? throw PrologErrors.EvaluationError("zero_divisor") : value.Integer;
 

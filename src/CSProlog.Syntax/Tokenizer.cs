@@ -186,22 +186,22 @@ internal sealed class Tokenizer(string text)
             }
         }
         var (startLine, startColumn, start) = (this.line, this.Column, this.position);
-        var value = this.ReadDigits(10);
+        this.SkipDecimalDigits();
 
         // A float needs a digit after the dot, so "X = 1." ends with the integer 1.
         if (!(this.Peek() == '.' && this.Peek(1) is { } next && char.IsAsciiDigit(next)))
         {
-            return new Integer(value);
+            return new Integer(BigInteger.Parse(text.AsSpan(start, this.position - start), NumberStyles.None, CultureInfo.InvariantCulture));
         }
         this.position++;
-        this.ReadDigits(10);
+        this.SkipDecimalDigits();
         if (this.Peek() is 'e' or 'E')
         {
             var sign = this.Peek(1) is '+' or '-' ? 1 : 0;
             if (this.Peek(1 + sign) is { } digit && char.IsAsciiDigit(digit))
             {
                 this.position += 1 + sign;
-                this.ReadDigits(10);
+                this.SkipDecimalDigits();
             }
         }
         var number = double.Parse(text.AsSpan(start, this.position - start), NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent, CultureInfo.InvariantCulture);
@@ -219,6 +219,14 @@ internal sealed class Tokenizer(string text)
 
     private static int DigitValue(char c)
         => char.IsAsciiDigit(c) ? c - '0' : char.IsAsciiLetter(c) ? char.ToLowerInvariant(c) - 'a' + 10 : int.MaxValue;
+
+    private void SkipDecimalDigits()
+    {
+        while (this.Peek() is { } c && char.IsAsciiDigit(c))
+        {
+            this.position++;
+        }
+    }
 
     private BigInteger ReadDigits(int radix)
     {

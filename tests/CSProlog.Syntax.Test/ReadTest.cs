@@ -91,6 +91,23 @@ public class ReadTest
         Read("1.5+2").Is(C("+", F(1.5), I(2)));
     }
 
+    // Float.Equals compares the bits, so these also check the sign of zero.
+    [Test]
+    public void Floats_SignOfZero()
+    {
+        Read("0.0").Is(F(0.0));
+        Read("-0.0").Is(F(-0.0));
+        Read("- 0.0").Is(C("-", F(0.0)));
+    }
+
+    [Test]
+    public void LongNumbers()
+    {
+        var digits = new string('9', 400);
+        Read(digits).Is(new Integer(System.Numerics.BigInteger.Parse(digits)));
+        Read("0." + digits[..20]).Is(F(0.99999999999999999999));
+    }
+
     // "1." followed by layout ends the clause, so it is the integer 1.
     [Test]
     public void IntegerBeforeTheEndOfAClause()

@@ -57,6 +57,15 @@ public class SyntaxErrorTest
         exception.Column.Is(5);
     }
 
+    // A float needs digits on both sides of the dot, as in ISO Prolog.
+    [TestCase("X = 1e10")]
+    [TestCase("X = .5")]
+    [TestCase("X = 1.e2")]
+    public void NotAFloat(string query)
+    {
+        QueryError(query);
+    }
+
     [Test]
     public void ErrorInConsult_HasItsLine()
     {
