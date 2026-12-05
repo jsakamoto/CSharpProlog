@@ -22,33 +22,7 @@ public sealed class PrologEngine
     public void AddClause(Term clause)
     {
         ArgumentNullException.ThrowIfNull(clause);
-        var (head, body) = clause is Compound { Name: ":-", ArgumentSpan.Length: 2 } rule
-            ? (rule.ArgumentSpan[0], rule.ArgumentSpan[1])
-            : (clause, new Atom("true"));
-
-        switch (head)
-        {
-            case Var:
-                throw PrologErrors.InstantiationError();
-            case not (Atom or Compound):
-                throw PrologErrors.TypeError("callable", head);
-        }
-        if (!IsCallableBody(body))
-        {
-            throw PrologErrors.TypeError("callable", body);
-        }
-
-        var indicator = PredicateIndicator.Of(head);
-        if (!this.predicates.TryGetValue(indicator, out var entry))
-        {
-            entry = new UserPredicate();
-            this.predicates.Add(indicator, entry);
-        }
-        if (entry is not UserPredicate predicate)
-        {
-            throw PrologErrors.PermissionError("modify", "static_procedure", indicator.ToTerm());
-        }
-        predicate.Clauses.Add(new Clause(head, body));
+        this.AddClause(clause, atEnd: true);
     }
 
     /// <summary>
@@ -62,18 +36,57 @@ public sealed class PrologEngine
         return this.SolveCore(query, cancellationToken);
     }
 
-    internal void DefineControlConstruct(string name, int arity) => this.Define(name, arity, new ControlConstruct());
-
-    internal void DefineDeterministicPredicate(string name, int arity, DeterministicPredicate predicate)
+    internal void AddClause(Term clause, bool atEnd)
     {
-        ArgumentNullException.ThrowIfNull(predicate);
-        this.Define(name, arity, new DeterministicBuiltin(predicate));
+        var (head, body) = SplitClause(clause);
+        if (!IsCallableBody(body))
+        {
+            throw PrologErrors.TypeError("callable", body);
+        }
+        var indicator = PredicateIndicator.Of(head);
+        if (!this.predicates.TryGetValue(indicator, out var entry) || entry.IsLibrary)
+        {
+            entry = new UserPredicate();
+            this.predicates[indicator] = entry;
+        }
+        if (entry is not UserPredicate predicate)
+        {
+            throw PrologErrors.PermissionError("modify", "static_procedure", indicator.ToTerm());
+        }
+        var newClause = new Clause(head, body);
+        predicate.Clauses = atEnd ? predicate.Clauses.Add(newClause) : predicate.Clauses.Insert(0, newClause);
     }
 
-    internal void DefineNondeterministicPredicate(string name, int arity, NondeterministicPredicate predicate)
+    // Splits a clause into its head and body, and checks that the head is callable.
+    internal static (Term Head, Term Body) SplitClause(Term clause)
+    {
+        var (head, body) = clause is Compound { Name: ":-", ArgumentSpan.Length: 2 } rule
+            ? (rule.ArgumentSpan[0], rule.ArgumentSpan[1])
+            : (clause, new Atom("true"));
+        return head switch
+        {
+            Var => throw PrologErrors.InstantiationError(),
+            Atom or Compound => (head, body),
+            _ => throw PrologErrors.TypeError("callable", head),
+        };
+    }
+
+    internal bool RemovePredicate(PredicateIndicator indicator) => this.predicates.Remove(indicator);
+
+    internal List<KeyValuePair<PredicateIndicator, PredicateEntry>> GetPredicates() => [.. this.predicates];
+
+    internal void DefineControlConstruct(string name, int arity) => this.Define(name, arity, new ControlConstruct());
+
+    internal void DefineDeterministicPredicate(string name, int arity, DeterministicPredicate predicate, bool library = false)
     {
         ArgumentNullException.ThrowIfNull(predicate);
-        this.Define(name, arity, new NondeterministicBuiltin(predicate));
+        this.Define(name, arity, new DeterministicBuiltin(predicate) { IsLibrary = library });
+    }
+
+    internal void DefineNondeterministicPredicate(string name, int arity, NondeterministicPredicate predicate, bool library = false)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        this.Define(name, arity, new NondeterministicBuiltin(predicate) { IsLibrary = library });
     }
 
     internal bool TryGetPredicate(PredicateIndicator indicator, [NotNullWhen(true)] out PredicateEntry? entry) => this.predicates.TryGetValue(indicator, out entry);

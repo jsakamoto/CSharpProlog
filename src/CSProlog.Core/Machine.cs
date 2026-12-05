@@ -10,6 +10,7 @@ internal sealed class Machine : IDisposable
 
     private static readonly IReadOnlyList<Term> noArguments = [];
     private static readonly Atom failAtom = new("fail");
+    private static readonly Atom trueAtom = new("true");
 
     private readonly PrologEngine engine;
     private readonly Bindings bindings = new();
@@ -100,6 +101,7 @@ internal sealed class Machine : IDisposable
             CallGoal call => this.StepCall(call),
             CutGoal cut => this.StepCut(cut),
             CatchExitGoal exit => this.StepCatchExit(exit),
+            FindallCollectGoal collect => this.StepFindallCollect(collect),
         };
     }
 
@@ -144,6 +146,22 @@ internal sealed class Machine : IDisposable
             case Compound { ArgumentSpan.Length: 1 } compound when compound.Name == "\\+":
                 this.StepNegation(compound.ArgumentSpan[0]);
                 return true;
+            case Compound { ArgumentSpan.Length: 1 } compound when compound.Name == "once":
+                this.StepIfThenElse(compound.ArgumentSpan[0], trueAtom, null, this.choicePoints.Count);
+                return true;
+            case Compound { ArgumentSpan.Length: 1 } compound when compound.Name == "ignore":
+                this.StepIfThenElse(compound.ArgumentSpan[0], trueAtom, trueAtom, this.choicePoints.Count);
+                return true;
+            case Compound { ArgumentSpan.Length: 2 } compound when compound.Name == "forall":
+                // Runs as \+ (Condition, \+ Action).
+                this.StepNegation(new Compound(",", compound.ArgumentSpan[0], new Compound("\\+", compound.ArgumentSpan[1])));
+                return true;
+            case Compound { ArgumentSpan.Length: 3 } compound when compound.Name == "findall":
+                this.StepFindall(compound.ArgumentSpan[0], compound.ArgumentSpan[1], compound.ArgumentSpan[2]);
+                return true;
+            case Compound { ArgumentSpan.Length: 3 } compound when compound.Name is "bagof" or "setof":
+                this.StepBagof(compound.ArgumentSpan[0], compound.ArgumentSpan[1], compound.ArgumentSpan[2], compound.Name);
+                return true;
             case Compound { ArgumentSpan.Length: 3 } compound when compound.Name == "catch":
                 this.StepCatch(compound.ArgumentSpan[0], compound.ArgumentSpan[1], compound.ArgumentSpan[2]);
                 return true;
@@ -184,7 +202,51 @@ internal sealed class Machine : IDisposable
     {
         var height = this.choicePoints.Count;
         this.choicePoints.Add(new AlternativeChoicePoint(this.bindings.Mark, this.goals));
-        this.goals = new CallGoal(goal, this.choicePoints.Count, new CutGoal(height, new CallGoal(failAtom, height, null)));
+        this.goals = new CallGoal(goal, this.choicePoints.Count, new CutGoal(height, new CallGoal(failAtom, height, this.goals)));
+    }
+
+    private void StepFindall(Term template, Term goal, Term bag)
+    {
+        this.RequireListOrPartialList(bag);
+        var choicePoint = new FindallChoicePoint(this.bindings.Mark, this.goals, template, bag);
+        this.choicePoints.Add(choicePoint);
+        this.goals = new CallGoal(goal, this.choicePoints.Count, new FindallCollectGoal(choicePoint, this.goals));
+    }
+
+    private bool StepFindallCollect(FindallCollectGoal collect)
+    {
+        collect.ChoicePoint.Results.Add(this.bindings.CopyResolved(collect.ChoicePoint.Template));
+        return false;
+    }
+
+    // Runs as findall(Witness-Template, Goal, Pairs), then groups the pairs by the witness (the free variables of Goal).
+    private void StepBagof(Term template, Term goal, Term bag, string kind)
+    {
+        this.RequireListOrPartialList(bag);
+        var existential = new HashSet<Var>(ReferenceEqualityComparer.Instance);
+        var inner = this.bindings.Resolve(goal);
+        while (inner is Compound { Name: "^", ArgumentSpan.Length: 2 } quantified)
+        {
+            existential.UnionWith(TermWalker.CollectVariables(this.bindings.ResolveDeep(quantified.ArgumentSpan[0])));
+            inner = this.bindings.Resolve(quantified.ArgumentSpan[1]);
+        }
+        existential.UnionWith(TermWalker.CollectVariables(this.bindings.ResolveDeep(template)));
+        var free = TermWalker.CollectVariables(this.bindings.ResolveDeep(inner)).Where(variable => !existential.Contains(variable)).ToArray();
+        Term witness = free.Length == 0 ? new Atom("$w") : new Compound("$w", free);
+        var pairs = new Var("Pairs");
+        var query = new Compound(",",
+            new Compound("findall", new Compound("-", witness, template), inner, pairs),
+            new Compound(AllSolutions.GroupsPredicateName, witness, pairs, bag, new Atom(kind)));
+        this.goals = new CallGoal(query, this.choicePoints.Count, this.goals);
+    }
+
+    private void RequireListOrPartialList(Term list)
+    {
+        var shape = ListShape.Of(this.context, list);
+        if (!shape.IsProper && !shape.IsPartial)
+        {
+            throw PrologErrors.TypeError("list", this.bindings.ResolveDeep(list));
+        }
     }
 
     private void StepCatch(Term goal, Term catcher, Term recovery)
@@ -237,7 +299,12 @@ internal sealed class Machine : IDisposable
 
     private bool CallClauses(UserPredicate predicate, Term goal)
     {
-        var choicePoint = new ClauseChoicePoint(this.bindings.Mark, this.goals, goal, predicate.Clauses, predicate.Clauses.Count, this.choicePoints.Count);
+        var clauses = predicate.Clauses;
+        if (clauses.IsEmpty)
+        {
+            return false;
+        }
+        var choicePoint = new ClauseChoicePoint(this.bindings.Mark, this.goals, goal, clauses, this.choicePoints.Count);
         this.choicePoints.Add(choicePoint);
         return this.ResumeClauses(choicePoint);
     }
@@ -245,10 +312,10 @@ internal sealed class Machine : IDisposable
     // The choice point must be on top. It is removed when no alternative remains.
     private bool ResumeClauses(ClauseChoicePoint choicePoint)
     {
-        while (choicePoint.NextIndex < choicePoint.Count)
+        while (choicePoint.NextIndex < choicePoint.Clauses.Count)
         {
             var clause = choicePoint.Clauses[choicePoint.NextIndex++];
-            if (choicePoint.NextIndex == choicePoint.Count)
+            if (choicePoint.NextIndex == choicePoint.Clauses.Count)
             {
                 this.choicePoints.RemoveAt(this.choicePoints.Count - 1);
             }
@@ -294,6 +361,7 @@ internal sealed class Machine : IDisposable
                 IteratorChoicePoint iterator => this.ResumeIterator(iterator),
                 AlternativeChoicePoint alternative => this.ResumeAlternative(alternative),
                 CatchChoicePoint => this.Pop(),
+                FindallChoicePoint findall => this.ResumeFindall(findall),
             };
             if (resumed)
             {
@@ -306,6 +374,17 @@ internal sealed class Machine : IDisposable
     private bool ResumeAlternative(AlternativeChoicePoint choicePoint)
     {
         this.choicePoints.RemoveAt(this.choicePoints.Count - 1);
+        this.goals = choicePoint.Continuation;
+        return true;
+    }
+
+    private bool ResumeFindall(FindallChoicePoint choicePoint)
+    {
+        this.choicePoints.RemoveAt(this.choicePoints.Count - 1);
+        if (!this.bindings.Unify(choicePoint.Bag, ListShape.Build(choicePoint.Results)))
+        {
+            return false;
+        }
         this.goals = choicePoint.Continuation;
         return true;
     }

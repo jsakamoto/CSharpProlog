@@ -34,3 +34,12 @@ internal sealed class CatchExitGoal(CatchChoicePoint choicePoint, Goal? next) : 
 {
     public CatchChoicePoint ChoicePoint { get; } = choicePoint;
 }
+
+/// <summary>
+/// Adds a copy of the template of a running <c>findall/3</c> to its results, then fails to get the next solution.
+/// </summary>
+// Its next goals are never run. They are kept so that an exception inside findall/3 still finds the catch/3 around it.
+internal sealed class FindallCollectGoal(FindallChoicePoint choicePoint, Goal? next) : Goal(next)
+{
+    public FindallChoicePoint ChoicePoint { get; } = choicePoint;
+}

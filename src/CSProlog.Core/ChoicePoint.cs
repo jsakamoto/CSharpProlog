@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace CSProlog;
 
 /// <summary>
@@ -13,14 +15,12 @@ internal closed class ChoicePoint(int mark, Goal? continuation)
 /// <summary>
 /// The remaining clauses of a call to a user predicate.
 /// </summary>
-internal sealed class ClauseChoicePoint(int mark, Goal? continuation, Term goal, List<Clause> clauses, int count, int cutBarrier)
+internal sealed class ClauseChoicePoint(int mark, Goal? continuation, Term goal, ImmutableList<Clause> clauses, int cutBarrier)
     : ChoicePoint(mark, continuation)
 {
     public Term Goal { get; } = goal;
 
-    public List<Clause> Clauses { get; } = clauses;
-
-    public int Count { get; } = count;
+    public ImmutableList<Clause> Clauses { get; } = clauses;
 
     public int CutBarrier { get; } = cutBarrier;
 
@@ -50,4 +50,17 @@ internal sealed class CatchChoicePoint(int mark, Goal? continuation, Term catche
     public Term Catcher { get; } = catcher;
 
     public Term Recovery { get; } = recovery;
+}
+
+/// <summary>
+/// A running <c>findall/3</c>. When backtracking reaches it, all solutions are found, and the results are unified with the bag.
+/// </summary>
+internal sealed class FindallChoicePoint(int mark, Goal? continuation, Term template, Term bag)
+    : ChoicePoint(mark, continuation)
+{
+    public Term Template { get; } = template;
+
+    public Term Bag { get; } = bag;
+
+    public List<Term> Results { get; } = [];
 }

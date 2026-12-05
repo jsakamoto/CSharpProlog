@@ -1,9 +1,15 @@
+using System.Collections.Immutable;
+
 namespace CSProlog;
 
 /// <summary>
 /// What the engine knows about one predicate.
 /// </summary>
-internal closed class PredicateEntry;
+internal closed class PredicateEntry
+{
+    // A library predicate, such as append/3, is replaced when user code adds its own clauses for it.
+    public bool IsLibrary { get; init; }
+}
 
 /// <summary>
 /// A control construct, such as <c>,/2</c> or <c>!/0</c>, that the machine runs by itself.
@@ -31,6 +37,6 @@ internal sealed class NondeterministicBuiltin(NondeterministicPredicate predicat
 /// </summary>
 internal sealed class UserPredicate : PredicateEntry
 {
-    // Clauses are only appended for now, so a call sees a fixed set by keeping the count at call time.
-    public List<Clause> Clauses { get; } = [];
+    // Immutable, so a running call keeps the set of clauses it started with (the logical update view).
+    public ImmutableList<Clause> Clauses { get; set; } = [];
 }

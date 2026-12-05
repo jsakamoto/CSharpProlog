@@ -8,6 +8,7 @@ internal sealed class Bindings
     private readonly Dictionary<Var, Term> values = [with(ReferenceEqualityComparer.Instance)];
     private readonly List<Var> trail = [];
     private readonly Stack<(Term Left, Term Right)> pending = [];
+    private readonly Dictionary<Var, long> variableOrder = [with(ReferenceEqualityComparer.Instance)];
 
     public int Mark => this.trail.Count;
 
@@ -35,6 +36,26 @@ internal sealed class Bindings
             }
             return renamed;
         });
+    }
+
+    // Variables are ordered by when this query first compared them. ISO only asks for a fixed order.
+    public long GetVariableOrder(Var variable)
+    {
+        if (!this.variableOrder.TryGetValue(variable, out var order))
+        {
+            order = this.variableOrder.Count;
+            this.variableOrder.Add(variable, order);
+        }
+        return order;
+    }
+
+    // Tells whether the terms unify, and leaves no bindings behind.
+    public bool IsUnifiable(Term left, Term right)
+    {
+        var mark = this.Mark;
+        var unifiable = this.Unify(left, right);
+        this.UndoTo(mark);
+        return unifiable;
     }
 
     public void UndoTo(int mark)

@@ -1,0 +1,131 @@
+namespace CSProlog;
+
+/// <summary>
+/// Builtin predicates that read and change the clause database.
+/// </summary>
+internal static class DatabaseBuiltins
+{
+    public static void Register(PrologEngine engine)
+    {
+        engine.DefineDeterministicPredicate("assertz", 1, static (context, arguments) => Assert(context, arguments[0], atEnd: true));
+        engine.DefineDeterministicPredicate("assert", 1, static (context, arguments) => Assert(context, arguments[0], atEnd: true));
+        engine.DefineDeterministicPredicate("asserta", 1, static (context, arguments) => Assert(context, arguments[0], atEnd: false));
+        engine.DefineNondeterministicPredicate("retract", 1, Retract);
+        engine.DefineDeterministicPredicate("abolish", 1, Abolish);
+        engine.DefineNondeterministicPredicate("clause", 2, Clause);
+        engine.DefineNondeterministicPredicate("current_predicate", 1, CurrentPredicate);
+    }
+
+    private static bool Assert(PredicateContext context, Term clause, bool atEnd)
+    {
+        context.Engine.AddClause(context.CopyResolved(clause), atEnd);
+        return true;
+    }
+
+    private static IEnumerable<bool> Retract(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var (head, body) = PrologEngine.SplitClause(context.Resolve(arguments[0]));
+        head = context.Resolve(head);
+        var indicator = PredicateIndicator.Of(head);
+        if (!context.Engine.TryGetPredicate(indicator, out var entry))
+        {
+            yield break;
+        }
+        if (entry is not UserPredicate predicate)
+        {
+            throw PrologErrors.PermissionError("modify", "static_procedure", indicator.ToTerm());
+        }
+        foreach (var clause in predicate.Clauses)
+        {
+            var (clauseHead, clauseBody) = clause.Rename();
+            var matched = context.Unify(head, clauseHead) && context.Unify(body, clauseBody);
+            if (matched)
+            {
+                predicate.Clauses = predicate.Clauses.Remove(clause, ReferenceEqualityComparer.Instance);
+            }
+            yield return matched;
+        }
+    }
+
+    private static bool Abolish(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var indicator = RequirePredicateIndicator(context, arguments[0]);
+        if (context.Engine.TryGetPredicate(indicator, out var entry) && entry is not UserPredicate)
+        {
+            throw PrologErrors.PermissionError("modify", "static_procedure", indicator.ToTerm());
+        }
+        context.Engine.RemovePredicate(indicator);
+        return true;
+    }
+
+    private static IEnumerable<bool> Clause(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var head = context.Resolve(arguments[0]);
+        if (head is Var)
+        {
+            throw PrologErrors.InstantiationError();
+        }
+        if (head is not (Atom or Compound))
+        {
+            throw PrologErrors.TypeError("callable", head);
+        }
+        var body = context.Resolve(arguments[1]);
+        if (body is not (Var or Atom or Compound))
+        {
+            throw PrologErrors.TypeError("callable", body);
+        }
+        var indicator = PredicateIndicator.Of(head);
+        if (!context.Engine.TryGetPredicate(indicator, out var entry))
+        {
+            yield break;
+        }
+        if (entry is not UserPredicate predicate)
+        {
+            throw PrologErrors.PermissionError("access", "private_procedure", indicator.ToTerm());
+        }
+        foreach (var clause in predicate.Clauses)
+        {
+            var (clauseHead, clauseBody) = clause.Rename();
+            yield return context.Unify(head, clauseHead) && context.Unify(body, clauseBody);
+        }
+    }
+
+    private static IEnumerable<bool> CurrentPredicate(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var pattern = context.Resolve(arguments[0]);
+        if (pattern is not (Var or Compound { Name: "/", ArgumentSpan.Length: 2 }))
+        {
+            throw PrologErrors.TypeError("predicate_indicator", context.ResolveDeep(pattern));
+        }
+        foreach (var (indicator, entry) in context.Engine.GetPredicates())
+        {
+            if (entry is UserPredicate { Clauses.IsEmpty: false })
+            {
+                yield return context.Unify(pattern, indicator.ToTerm());
+            }
+        }
+    }
+
+    private static PredicateIndicator RequirePredicateIndicator(PredicateContext context, Term term)
+    {
+        var resolved = context.Resolve(term);
+        if (resolved is Var)
+        {
+            throw PrologErrors.InstantiationError();
+        }
+        if (resolved is not Compound { Name: "/", ArgumentSpan.Length: 2 } indicator)
+        {
+            throw PrologErrors.TypeError("predicate_indicator", context.ResolveDeep(resolved));
+        }
+        var name = context.Resolve(indicator.ArgumentSpan[0]);
+        if (name is Var)
+        {
+            throw PrologErrors.InstantiationError();
+        }
+        if (name is not Atom atom)
+        {
+            throw PrologErrors.TypeError("atom", context.ResolveDeep(name));
+        }
+        return new(atom.Name, TermBuiltins.RequireNonNegativeInteger(context, indicator.ArgumentSpan[1]));
+    }
+}

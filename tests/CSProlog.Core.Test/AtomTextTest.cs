@@ -1,0 +1,105 @@
+using static CSProlog.Test.TestTerms;
+
+namespace CSProlog.Test;
+
+public class AtomTextTest
+{
+    private static Term L(params Term[] items) => Term.CreateList(items);
+
+    private static Term Codes(string text) => Term.CreateList([.. text.Select(c => (Term)new Integer(c))]);
+
+    private static Term One(Term query, Var variable) => new PrologEngine().Solve(query).Single()[variable];
+
+    private static PrologException Error(Term query) => Assert.Throws<PrologException>(() => new PrologEngine().Solve(query).ToList())!;
+
+    [Test]
+    public void AtomLength()
+    {
+        var n = new Var("N");
+        One(C("atom_length", A("hello"), n), n).Is(I(5));
+        One(C("atom_length", A(""), n), n).Is(I(0));
+        One(C("atom_length", A("😀a"), n), n).Is(I(2));
+        new PrologEngine().Solve(C("atom_length", A("abc"), I(4))).Count().Is(0);
+        Error(C("atom_length", new Var("A"), n)).IsError(A("instantiation_error"));
+        Error(C("atom_length", I(1), n)).IsError(C("type_error", A("atom"), I(1)));
+        Error(C("atom_length", A("abc"), A("foo"))).IsError(C("type_error", A("integer"), A("foo")));
+        Error(C("atom_length", A("abc"), I(-1))).IsError(C("domain_error", A("not_less_than_zero"), I(-1)));
+    }
+
+    [Test]
+    public void AtomConcat()
+    {
+        var (x, y) = (new Var("X"), new Var("Y"));
+        One(C("atom_concat", A("abc"), A("def"), x), x).Is(A("abcdef"));
+        One(C("atom_concat", x, A("def"), A("abcdef")), x).Is(A("abc"));
+        new PrologEngine().Solve(C("atom_concat", x, y, A("ab"))).Select(s => (s[x], s[y]))
+            .Is((A(""), A("ab")), (A("a"), A("b")), (A("ab"), A("")));
+        Error(C("atom_concat", x, A("b"), new Var("Z"))).IsError(A("instantiation_error"));
+        Error(C("atom_concat", I(1), A("b"), new Var("Z"))).IsError(C("type_error", A("atom"), I(1)));
+    }
+
+    [Test]
+    public void SubAtom()
+    {
+        var engine = new PrologEngine();
+        var (b, l, a, s) = (new Var("B"), new Var("L"), new Var("A"), new Var("S"));
+        engine.Solve(C("sub_atom", A("abcde"), b, I(2), a, s)).Select(x => x[s]).Is(A("ab"), A("bc"), A("cd"), A("de"));
+        engine.Solve(C("sub_atom", A("abcab"), b, l, a, A("ab"))).Select(x => x[b]).Is(I(0), I(3));
+        engine.Solve(C("sub_atom", A("abc"), b, l, a, s)).Count().Is(10);
+        var solution = engine.Solve(C("sub_atom", A("abc"), I(1), I(1), a, s)).Single();
+        solution[s].Is(A("b"));
+        solution[a].Is(I(1));
+        Error(C("sub_atom", new Var("X"), b, l, a, s)).IsError(A("instantiation_error"));
+        Error(C("sub_atom", A("abc"), b, l, a, I(1))).IsError(C("type_error", A("atom"), I(1)));
+    }
+
+    [Test]
+    public void AtomChars()
+    {
+        var (x, t) = (new Var("X"), new Var("T"));
+        One(C("atom_chars", A("abc"), x), x).Is(L(A("a"), A("b"), A("c")));
+        One(C("atom_chars", x, L(A("a"), A("b"))), x).Is(A("ab"));
+        One(C("atom_chars", A("abc"), C(".", A("a"), t)), t).Is(L(A("b"), A("c")));
+        One(C("atom_chars", x, L()), x).Is(A(""));
+        Error(C("atom_chars", x, C(".", A("a"), new Var("Tail")))).IsError(A("instantiation_error"));
+        Error(C("atom_chars", x, L(A("a"), I(1)))).IsError(C("type_error", A("character"), I(1)));
+        Error(C("atom_chars", x, L(A("ab")))).IsError(C("type_error", A("character"), A("ab")));
+    }
+
+    [Test]
+    public void AtomCodes()
+    {
+        var x = new Var("X");
+        One(C("atom_codes", A("abc"), x), x).Is(Codes("abc"));
+        One(C("atom_codes", x, Codes("hi")), x).Is(A("hi"));
+        Error(C("atom_codes", x, L(I(-1)))).IsError(C("representation_error", A("character_code")));
+        Error(C("atom_codes", x, L(A("a")))).IsError(C("type_error", A("integer"), A("a")));
+    }
+
+    [Test]
+    public void CharCode()
+    {
+        var x = new Var("X");
+        One(C("char_code", A("a"), x), x).Is(I(97));
+        One(C("char_code", x, I(98)), x).Is(A("b"));
+        One(C("char_code", x, I(0x1F600)), x).Is(A("😀"));
+        Error(C("char_code", x, new Var("Y"))).IsError(A("instantiation_error"));
+        Error(C("char_code", A("ab"), x)).IsError(C("type_error", A("character"), A("ab")));
+    }
+
+    [Test]
+    public void NumberCodesAndChars()
+    {
+        var (n, x) = (new Var("N"), new Var("X"));
+        One(C("number_codes", n, Codes("123")), n).Is(I(123));
+        One(C("number_codes", n, Codes("-12")), n).Is(I(-12));
+        One(C("number_codes", n, Codes(" 42")), n).Is(I(42));
+        One(C("number_codes", n, Codes("0x1F")), n).Is(I(31));
+        One(C("number_codes", I(123), x), x).Is(Codes("123"));
+        One(C("number_chars", n, L(A("4"), A("2"))), n).Is(I(42));
+        One(C("number_chars", I(-7), x), x).Is(L(A("-"), A("7")));
+        Error(C("number_codes", n, Codes("12a"))).IsError(C("syntax_error", A("illegal_number")));
+        Error(C("number_codes", n, new Var("L"))).IsError(A("instantiation_error"));
+        Error(C("number_codes", A("a"), x)).IsError(C("type_error", A("number"), A("a")));
+    }
+}

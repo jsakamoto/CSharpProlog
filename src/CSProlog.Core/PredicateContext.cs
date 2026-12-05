@@ -13,6 +13,14 @@ internal sealed class PredicateContext(PrologEngine engine, Bindings bindings, C
 
     public Term ResolveDeep(Term term) => bindings.ResolveDeep(term);
 
+    public Term CopyResolved(Term term) => bindings.CopyResolved(term);
+
+    public bool IsUnifiable(Term left, Term right) => bindings.IsUnifiable(left, right);
+
+    public int Compare(Term left, Term right) => TermOrder.Compare(bindings, left, right);
+
+    public PrologEngine Engine => engine;
+
     public bool Unify(Term left, Term right) => bindings.Unify(left, right);
 
     public T GetState<T>() where T : class => engine.GetState<T>();

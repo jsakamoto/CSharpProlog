@@ -282,6 +282,33 @@ There is no floating point term type yet (see "The first set of term types"), so
 - They are added when floats come. Code that used to get an error then gets a value, and code that worked keeps working, so this is not a breaking change.
 - `^` with a negative exponent gives an integer only for `1` and `-1`. Other cases throw `type_error(float, Base)`, as ISO says.
 
+### The goal of the core package (2026-12-04)
+
+The core package is complete when it has enough ISO builtin predicates for common Prolog programs to run on the parser package and the CLI. That means these groups.
+
+- **The machine and control constructs.** `,`, `;`, `->`, `\+`, `!`, `call/N`, `once/1`, `ignore/1`, `forall/2`.
+- **Exceptions.** `catch/3` and `throw/1`.
+- **Integer arithmetic.** `is/2` and the comparisons.
+- **Type checks and term comparison.** Such as `var/1`, `==/2`, `@</2`, and `compare/3`.
+- **Taking terms apart and building them.** `functor/3`, `arg/3`, `=../2`, `copy_term/2`.
+- **All solutions.** `findall/3`, `bagof/3`, `setof/3`.
+- **Changing the database.** `assertz/1`, `asserta/1`, `retract/1`, `abolish/1`, `clause/2`, `current_predicate/1`.
+- **Atoms and characters.** `atom_length/2`, `atom_concat/3`, `sub_atom/5`, `atom_chars/2`, `atom_codes/2`, `char_code/2`, `number_chars/2`, `number_codes/2`.
+- **Lists.** `append/3`, `member/2`, `memberchk/2`, `length/2`, `reverse/2`, `nth0/3`, `nth1/3`, `last/2`, `select/3`, `msort/2`, `sort/2`, `keysort/2`.
+
+Floats, strings, input and output, and operators are outside this goal. Floats and strings come later, and input, output, and operators belong to the parser package.
+
+### Details decided while building the core (2026-12-04)
+
+These were decided by Claude while implementing, without stopping to ask.
+
+- **Library predicates can be replaced.** The list predicates that are not ISO builtins (`append/3`, `member/2`, `memberchk/2`, `reverse/2`, `nth0/3`, `nth1/3`, `last/2`, `select/3`) are library predicates. When user code adds clauses for one of them, the user predicate replaces it, as in SWI-Prolog. Other builtin predicates throw `permission_error` instead.
+- **All user predicates are dynamic.** Every predicate defined by clauses can be changed with `assert` and `retract`, whether it was added by `AddClause` or by `assertz/1`. There is no `dynamic` declaration yet. A predicate whose clauses were all retracted fails when called. `abolish/1` removes it, so a call then throws `existence_error`.
+- **Logical update view.** A running call sees the clauses that existed when it started, even if clauses are added or retracted later. Each predicate keeps its clauses in an immutable list.
+- **Order of variables.** The standard order puts variables in the order in which one query first compares them. ISO only asks for a fixed order, and this needs no global counter.
+- **Characters are code points.** Lengths and positions in atom predicates count Unicode code points, so an emoji counts as one character.
+- **Numbers from text.** `number_codes/2` and `number_chars/2` read integers such as `42`, `-7`, `0x1F`, `0o17`, and `0b101`, after optional leading layout. Other text throws `syntax_error(illegal_number)`.
+
 ## Open questions
 
 The CLI questions below are put off until the work on the CLI starts. Decide them at that point.
@@ -295,6 +322,6 @@ The CLI questions below are put off until the work on the CLI starts. Decide the
 
 Limits of the current implementation that are known and not fixed yet. Remove an item when it is fixed.
 
-- **Clauses can only be added.** Each predicate keeps its clauses in a list, and a call remembers how many clauses there were when it started. So a running call does not see clauses added later. This works only because clauses are never removed. When `retract` is added, this way of keeping clauses must be rebuilt (see `UserPredicate` and `ClauseChoicePoint`).
 - **Deeply nested terms that are not lists.** Copying or resolving a term, such as reading the value of a solution or renaming a clause, walks the term by C# recursion (`TermWalker.Map`). Lists are handled by a loop, so long lists are safe. But a term nested very deeply in another way, such as `s(s(s(...)))` with tens of thousands of levels, can overflow the C# stack.
 - **Deeply nested arithmetic expressions.** `is/2` and the arithmetic comparisons evaluate an expression by C# recursion (`Arithmetic.Evaluate`). An expression nested tens of thousands of levels deep can overflow the C# stack. This is the same kind of problem as the item above.
+- **`select/3` with two partial lists.** `select(X, List, Rest)` works when `List` or `Rest` is a proper list. When both are partial lists, it throws `instantiation_error`, while other Prolog systems give an endless series of answers.

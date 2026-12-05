@@ -1,0 +1,222 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text;
+
+namespace CSProlog;
+
+/// <summary>
+/// Builtin predicates for atoms and characters. Lengths and positions count Unicode code points.
+/// </summary>
+internal static class AtomBuiltins
+{
+    public static void Register(PrologEngine engine)
+    {
+        engine.DefineDeterministicPredicate("atom_length", 2, AtomLength);
+        engine.DefineNondeterministicPredicate("atom_concat", 3, AtomConcat);
+        engine.DefineNondeterministicPredicate("sub_atom", 5, SubAtom);
+        engine.DefineDeterministicPredicate("atom_chars", 2, static (context, arguments) => AtomText(context, arguments, TextKind.Chars));
+        engine.DefineDeterministicPredicate("atom_codes", 2, static (context, arguments) => AtomText(context, arguments, TextKind.Codes));
+        engine.DefineDeterministicPredicate("char_code", 2, CharCode);
+        engine.DefineDeterministicPredicate("number_chars", 2, static (context, arguments) => NumberText(context, arguments, TextKind.Chars));
+        engine.DefineDeterministicPredicate("number_codes", 2, static (context, arguments) => NumberText(context, arguments, TextKind.Codes));
+    }
+
+    private enum TextKind
+    {
+        Chars,
+        Codes,
+    }
+
+    private static bool AtomLength(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var atom = RequireAtom(context, arguments[0]);
+        var length = context.Resolve(arguments[1]);
+        if (length is not Var)
+        {
+            TermBuiltins.RequireNonNegativeInteger(context, length);
+        }
+        return context.Unify(length, new Integer(Runes(atom.Name).Length));
+    }
+
+    private static IEnumerable<bool> AtomConcat(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var first = OptionalAtom(context, arguments[0]);
+        var second = OptionalAtom(context, arguments[1]);
+        if (first is not null && second is not null)
+        {
+            yield return context.Unify(arguments[2], new Atom(first.Name + second.Name));
+            yield break;
+        }
+        var whole = OptionalAtom(context, arguments[2]) ?? throw PrologErrors.InstantiationError();
+        var runes = Runes(whole.Name);
+        for (var i = 0; i <= runes.Length; i++)
+        {
+            yield return context.Unify(arguments[0], new Atom(Text(runes, 0, i)))
+                && context.Unify(arguments[1], new Atom(Text(runes, i, runes.Length - i)));
+        }
+    }
+
+    private static IEnumerable<bool> SubAtom(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var runes = Runes(RequireAtom(context, arguments[0]).Name);
+        var before = OptionalNonNegativeInteger(context, arguments[1]);
+        var length = OptionalNonNegativeInteger(context, arguments[2]);
+        var after = OptionalNonNegativeInteger(context, arguments[3]);
+        var sub = OptionalAtom(context, arguments[4]);
+
+        if (sub is not null)
+        {
+            var subRunes = Runes(sub.Name);
+            for (var b = 0; b + subRunes.Length <= runes.Length; b++)
+            {
+                if (runes.AsSpan(b, subRunes.Length).SequenceEqual(subRunes))
+                {
+                    yield return Answer(b, subRunes.Length);
+                }
+            }
+            yield break;
+        }
+        for (var b = before ?? 0; b <= (before ?? runes.Length); b++)
+        {
+            for (var l = length ?? 0; b + l <= runes.Length && l <= (length ?? runes.Length); l++)
+            {
+                if (after is null || runes.Length - b - l == after)
+                {
+                    yield return Answer(b, l) && context.Unify(arguments[4], new Atom(Text(runes, b, l)));
+                }
+            }
+        }
+
+        bool Answer(int b, int l)
+            => context.Unify(arguments[1], new Integer(b))
+            && context.Unify(arguments[2], new Integer(l))
+            && context.Unify(arguments[3], new Integer(runes.Length - b - l));
+    }
+
+    private static bool AtomText(PredicateContext context, IReadOnlyList<Term> arguments, TextKind kind)
+    {
+        var atom = context.Resolve(arguments[0]);
+        return atom switch
+        {
+            Atom known => context.Unify(arguments[1], ToList(known.Name, kind)),
+            Var => context.Unify(atom, new Atom(FromList(context, arguments[1], kind))),
+            _ => throw PrologErrors.TypeError("atom", context.ResolveDeep(atom)),
+        };
+    }
+
+    private static bool CharCode(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var character = context.Resolve(arguments[0]);
+        if (character is not Var)
+        {
+            return context.Unify(arguments[1], new Integer(RequireCharacter(context, character).Value));
+        }
+        var code = context.Resolve(arguments[1]);
+        return code is Var ? throw PrologErrors.InstantiationError() : context.Unify(character, new Atom(RequireCode(context, code).ToString()));
+    }
+
+    private static bool NumberText(PredicateContext context, IReadOnlyList<Term> arguments, TextKind kind)
+    {
+        var shape = ListShape.Of(context, arguments[1]);
+        if (shape.IsProper && shape.Items.All(item => context.Resolve(item) is not Var))
+        {
+            return context.Unify(arguments[0], new Integer(ParseNumber(FromList(context, arguments[1], kind))));
+        }
+        return context.Resolve(arguments[0]) switch
+        {
+            Integer integer => context.Unify(arguments[1], ToList(integer.Value.ToString(CultureInfo.InvariantCulture), kind)),
+            Var => throw PrologErrors.InstantiationError(),
+            var other => throw PrologErrors.TypeError("number", context.ResolveDeep(other)),
+        };
+    }
+
+    // Reads an integer the way Prolog writes it, such as "42", "-7", or "0x1F", with optional leading layout.
+    private static BigInteger ParseNumber(string text)
+    {
+        var span = text.AsSpan().TrimStart();
+        var negative = span.StartsWith("-");
+        if (negative)
+        {
+            span = span[1..];
+        }
+        var radix = span switch
+        {
+            ['0', 'x', ..] => 16,
+            ['0', 'o', ..] => 8,
+            ['0', 'b', ..] => 2,
+            _ => 10,
+        };
+        var digits = radix == 10 ? span : span[2..];
+        if (digits.IsEmpty)
+        {
+            throw PrologErrors.SyntaxError("illegal_number");
+        }
+        var value = BigInteger.Zero;
+        foreach (var c in digits)
+        {
+            var digit = char.IsAsciiDigit(c) ? c - '0' : char.IsAsciiLetter(c) ? char.ToLowerInvariant(c) - 'a' + 10 : int.MaxValue;
+            if (digit >= radix)
+            {
+                throw PrologErrors.SyntaxError("illegal_number");
+            }
+            value = (value * radix) + digit;
+        }
+        return negative ? -value : value;
+    }
+
+    private static Term ToList(string text, TextKind kind)
+        => ListShape.Build(text.EnumerateRunes().Select(rune => kind == TextKind.Chars ? (Term)new Atom(rune.ToString()) : new Integer(rune.Value)));
+
+    private static string FromList(PredicateContext context, Term list, TextKind kind)
+    {
+        var builder = new StringBuilder();
+        foreach (var item in ListShape.RequireProper(context, list))
+        {
+            var element = context.Resolve(item);
+            if (element is Var)
+            {
+                throw PrologErrors.InstantiationError();
+            }
+            builder.Append(kind == TextKind.Chars ? RequireCharacter(context, element).ToString() : RequireCode(context, element).ToString());
+        }
+        return builder.ToString();
+    }
+
+    private static Rune RequireCharacter(PredicateContext context, Term term)
+    {
+        if (term is Atom atom && Rune.DecodeFromUtf16(atom.Name, out var rune, out var consumed) == System.Buffers.OperationStatus.Done && consumed == atom.Name.Length)
+        {
+            return rune;
+        }
+        throw PrologErrors.TypeError("character", context.ResolveDeep(term));
+    }
+
+    private static Rune RequireCode(PredicateContext context, Term term)
+    {
+        if (term is not Integer integer)
+        {
+            throw PrologErrors.TypeError("integer", context.ResolveDeep(term));
+        }
+        return integer.Value >= 0 && integer.Value <= 0x10FFFF && Rune.IsValid((int)integer.Value)
+            ? new Rune((int)integer.Value)
+            : throw PrologErrors.RepresentationError("character_code");
+    }
+
+    private static Atom RequireAtom(PredicateContext context, Term term)
+        => OptionalAtom(context, term) ?? throw PrologErrors.InstantiationError();
+
+    // Null for an unbound variable. An error for anything that is not an atom.
+    private static Atom? OptionalAtom(PredicateContext context, Term term) => context.Resolve(term) switch
+    {
+        Atom atom => atom,
+        Var => null,
+        var other => throw PrologErrors.TypeError("atom", context.ResolveDeep(other)),
+    };
+
+    private static int? OptionalNonNegativeInteger(PredicateContext context, Term term)
+        => context.Resolve(term) is Var ? null : TermBuiltins.RequireNonNegativeInteger(context, term);
+
+    private static Rune[] Runes(string text) => [.. text.EnumerateRunes()];
+
+    private static string Text(Rune[] runes, int start, int length) => string.Concat(runes.AsSpan(start, length).ToArray().Select(rune => rune.ToString()));
+}

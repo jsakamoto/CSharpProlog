@@ -122,6 +122,15 @@ public class ExceptionTest
     }
 
     [Test]
+    public void Catch_AroundNegationAndIfThenElse()
+    {
+        var engine = new PrologEngine();
+        engine.Solve(Catch(C("\\+", Throw(A("x"))), A("x"), A("true"))).Count().Is(1);
+        engine.Solve(Catch(C("->", Throw(A("x")), A("true")), A("x"), A("true"))).Count().Is(1);
+        engine.Solve(Catch(C("once", Throw(A("x"))), A("x"), A("true"))).Count().Is(1);
+    }
+
+    [Test]
     public void Throw_UncaughtBallIsResolved()
     {
         var engine = new PrologEngine();

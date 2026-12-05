@@ -15,6 +15,10 @@ internal static class PrologErrors
 
     public static PrologException EvaluationError(string error) => Create(new Compound("evaluation_error", new Atom(error)));
 
+    public static PrologException DomainError(string domain, Term culprit) => Create(new Compound("domain_error", new Atom(domain), culprit));
+
+    public static PrologException SyntaxError(string description) => Create(new Compound("syntax_error", new Atom(description)));
+
     public static PrologException RepresentationError(string flag) => Create(new Compound("representation_error", new Atom(flag)));
 
     private static PrologException Create(Term formal) => new(new Compound("error", formal, new Var("_")));

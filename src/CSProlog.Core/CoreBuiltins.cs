@@ -16,6 +16,9 @@ internal static class CoreBuiltins
         engine.DefineControlConstruct("->", 2);
         engine.DefineControlConstruct("\\+", 1);
         engine.DefineControlConstruct("catch", 3);
+        engine.DefineControlConstruct("once", 1);
+        engine.DefineControlConstruct("ignore", 1);
+        engine.DefineControlConstruct("forall", 2);
         for (var arity = 1; arity <= Machine.MaxCallArity; arity++)
         {
             engine.DefineControlConstruct("call", arity);
@@ -28,6 +31,11 @@ internal static class CoreBuiltins
         engine.DefineDeterministicPredicate("throw", 1, Throw);
         engine.DefineNondeterministicPredicate("between", 3, Between);
         Arithmetic.Register(engine);
+        TermBuiltins.Register(engine);
+        AllSolutions.Register(engine);
+        DatabaseBuiltins.Register(engine);
+        AtomBuiltins.Register(engine);
+        ListBuiltins.Register(engine);
     }
 
     private static bool Throw(PredicateContext context, IReadOnlyList<Term> arguments)
