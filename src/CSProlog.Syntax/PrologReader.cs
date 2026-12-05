@@ -16,35 +16,35 @@ internal sealed class PrologReader(string text, OperatorTable operators)
     private Token? peeked;
 
     // Reads the next clause, which must end with a period. Gives null at the end of the text.
-    public ReadResult? ReadClause()
+    // Consulting does not need the names of the variables, so only ReadQuery gives them.
+    public Term? ReadClause()
     {
         if (this.Peek().Kind == TokenKind.EndOfText)
         {
             return null;
         }
-        var result = this.ReadTerm();
+        var term = this.ReadTerm();
         this.Expect(TokenKind.End, "end_of_clause_expected");
-        return result;
+        return term;
     }
 
     // Reads one query. The final period can be left out.
     public ReadResult ReadQuery()
     {
-        var result = this.ReadTerm();
+        var term = this.ReadTerm();
         if (this.Peek().Kind == TokenKind.End)
         {
             this.Next();
         }
         this.Expect(TokenKind.EndOfText, "end_of_clause_expected");
-        return result;
+        return new(term, [.. this.variableList]);
     }
 
-    private ReadResult ReadTerm()
+    private Term ReadTerm()
     {
         this.variables.Clear();
         this.variableList.Clear();
-        var (term, _) = this.Parse(1200);
-        return new(term, [.. this.variableList]);
+        return this.Parse(1200).Term;
     }
 
     private Token Peek() => this.peeked ??= this.tokenizer.Next();
@@ -131,7 +131,7 @@ internal sealed class PrologReader(string text, OperatorTable operators)
         if (next.IsPunctuation("(") && !next.LayoutBefore)
         {
             this.Next();
-            return (new Compound(name, this.ParseArguments(")")), 0);
+            return (Compound.CreateOwned(name, this.ParseArguments(")")), 0);
         }
 
         // "-" followed directly by a number is a negative number.

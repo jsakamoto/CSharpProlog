@@ -242,6 +242,15 @@ internal sealed class Tokenizer(string text)
     {
         var (startLine, startColumn) = (this.line, this.Column);
         this.position++;
+
+        // Most quoted atoms have no escape and no doubled quote, so their text is taken as it is.
+        var length = text.AsSpan(this.position).IndexOfAny(quote, '\\', '\n');
+        if (length >= 0 && text[this.position + length] == quote && this.Peek(length + 1) != quote)
+        {
+            var plain = text.Substring(this.position, length);
+            this.position += length + 1;
+            return plain;
+        }
         var builder = new StringBuilder();
         while (true)
         {

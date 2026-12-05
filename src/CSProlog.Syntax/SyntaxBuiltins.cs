@@ -64,8 +64,10 @@ internal static class SyntaxBuiltins
         var output = state.Output;
         foreach (var clause in predicate.Clauses)
         {
-            var (head, body) = NameVariables(clause.Head, clause.Body);
-            var writer = new TermWriter(state.Operators, WriteOptions.Writeq);
+            var (head, body) = (clause.Head, clause.Body);
+
+            // Variables are named A, B, C, and so on, or _ when they appear only once, as other Prolog systems list them.
+            var writer = new TermWriter(state.Operators, WriteOptions.Writeq, NameVariables(head, body));
             if (body is Atom { Name: "true" })
             {
                 output.WriteLine(writer.Format(head) + ".");
@@ -82,7 +84,7 @@ internal static class SyntaxBuiltins
     }
 
     // Names variables A, B, C, and so on, in the order they appear. A variable that appears only once is written as _.
-    private static (Term Head, Term Body) NameVariables(Term head, Term body)
+    private static Dictionary<Var, string> NameVariables(Term head, Term body)
     {
         var counts = new Dictionary<Var, int>(ReferenceEqualityComparer.Instance);
         var order = new List<Var>();
@@ -110,14 +112,13 @@ internal static class SyntaxBuiltins
                     break;
             }
         }
-        var names = new Dictionary<Var, Term>(ReferenceEqualityComparer.Instance);
+        var names = new Dictionary<Var, string>(ReferenceEqualityComparer.Instance);
         var next = 0;
         foreach (var variable in order)
         {
-            names[variable] = counts[variable] == 1 ? new Compound("$VAR", new Atom("_")) : new Compound("$VAR", new Integer(next++));
+            names[variable] = counts[variable] == 1 ? "_" : TermWriter.VariableName(next++);
         }
-        Term Rename(Term term) => TermWalker.Map(term, static t => t, variable => names[variable]);
-        return (Rename(head), Rename(body));
+        return names;
     }
 
     private static IEnumerable<Term> Conjuncts(Term body)
@@ -148,7 +149,7 @@ internal static class SyntaxBuiltins
     private static bool Write(PredicateContext context, Term term, WriteOptions options)
     {
         var state = context.GetState<SyntaxState>();
-        state.Output.Write(new TermWriter(state.Operators, options).Format(context.ResolveDeep(term)));
+        state.Output.Write(new TermWriter(state.Operators, options, resolve: context.Resolve).Format(term));
         return true;
     }
 

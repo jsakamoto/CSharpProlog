@@ -55,6 +55,24 @@ public class WriteTest
         Output("writeq('$VAR'(1)), write(' '), writeq('$VAR'(27)).").Is("B B1");
     }
 
+    // The writer follows the bindings of the running query itself, instead of copying the term first.
+    [Test]
+    public void Bindings_AreFollowedWhileWriting()
+    {
+        Output("X = f(Y, Z), Y = [1|T], T = [2], writeq(X).").Is("f([1,2],_G1)");
+        Output("X = - Y, Y = 1, writeq(X).").Is("- 1");
+        Output("X = '$VAR'(N), N = 1, print(X).").Is("B");
+    }
+
+    [Test]
+    public void CyclicTerms_ThrowInsteadOfLooping()
+    {
+        // The double negation keeps the cyclic term out of the solution, which cannot be read.
+        Output("\\+ \\+ (X = f(X), catch(writeq(X), error(type_error(acyclic_term, _), _), write(caught))).").Is("caught");
+        Output("\\+ \\+ (L = [a|L], catch(write(L), error(type_error(acyclic_term, _), _), write(caught))).").Is("caught");
+        Output("X = f(Y, Y), Y = g(a), writeq(X).").Is("f(g(a),g(a))");
+    }
+
     [Test]
     public void WriteCanonical()
     {

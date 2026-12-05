@@ -17,10 +17,14 @@ internal readonly record struct WriteOptions(bool Quoted, bool IgnoreOps, bool N
 /// <summary>
 /// Writes terms as Prolog text with operators. The text can be read back to the same term.
 /// One writer gives the same name to the same unbound variable, such as <c>_G1</c>.
+/// With <c>resolve</c>, it follows the bindings of a running query while it writes, so the term is not copied first.
 /// </summary>
-internal sealed class TermWriter(OperatorTable operators, WriteOptions options, IReadOnlyDictionary<Var, string>? variableNames = null)
+internal sealed class TermWriter(OperatorTable operators, WriteOptions options, IReadOnlyDictionary<Var, string>? variableNames = null, Func<Term, Term>? resolve = null)
 {
     private readonly Dictionary<Var, string> generatedNames = [with(ReferenceEqualityComparer.Instance)];
+
+    // The bound variables on the way from the top to the term being written. Meeting one again means the term is cyclic.
+    private readonly HashSet<Var> expanding = [with(ReferenceEqualityComparer.Instance)];
     private StringBuilder builder = new();
 
     // Set after a prefix "-" or "+", so that a number that follows gets a space and is not read as a negative number.
@@ -66,9 +70,33 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
 
     private string AtomText(string name) => options.Quoted ? TermFormatter.FormatAtomName(name) : name;
 
+    private Term Resolve(Term term) => resolve is null ? term : resolve(term);
+
+    // Marks a bound variable as being written, or throws type_error(acyclic_term) when it already is.
+    private void Enter(Var variable)
+    {
+        if (!this.expanding.Add(variable))
+        {
+            throw PrologErrors.TypeError("acyclic_term", variable);
+        }
+    }
+
     private void Write(Term term, int maxPriority)
     {
-        switch (term)
+        if (term is Var bound && this.Resolve(bound) is not Var)
+        {
+            this.Enter(bound);
+            try
+            {
+                this.Write(this.Resolve(bound), maxPriority);
+            }
+            finally
+            {
+                this.expanding.Remove(bound);
+            }
+            return;
+        }
+        switch (this.Resolve(term))
         {
             case Var variable:
                 this.Emit(this.NameOf(variable));
@@ -102,7 +130,7 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
     private void WriteAtom(Atom atom, int maxPriority)
     {
         var text = this.AtomText(atom.Name);
-        if (!options.IgnoreOps && operators.IsOperator(atom.Name) && operators.MaxPriority(atom.Name) > maxPriority)
+        if (!options.IgnoreOps && operators.MaxPriority(atom.Name) > maxPriority)
         {
             this.Emit("(");
             this.Emit(text);
@@ -120,13 +148,12 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
             this.WriteList(compound);
             return;
         }
-        if (options.NumberVars && compound.Name == "$VAR" && arguments.Length == 1 && arguments[0] is Integer { Value.Sign: >= 0 } number && number.Value < int.MaxValue)
+        if (options.NumberVars && compound.Name == "$VAR" && arguments.Length == 1 && this.Resolve(arguments[0]) is Integer { Value.Sign: >= 0 } number && number.Value < int.MaxValue)
         {
-            var n = (int)number.Value;
-            this.Emit(((char)('A' + (n % 26))).ToString() + (n >= 26 ? (n / 26).ToString(System.Globalization.CultureInfo.InvariantCulture) : ""));
+            this.Emit(VariableName((int)number.Value));
             return;
         }
-        if (options.NumberVars && compound.Name == "$VAR" && arguments.Length == 1 && arguments[0] is Atom { Name: "_" })
+        if (options.NumberVars && compound.Name == "$VAR" && arguments.Length == 1 && this.Resolve(arguments[0]) is Atom { Name: "_" })
         {
             this.Emit("_");
             return;
@@ -205,7 +232,7 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
             this.Emit("(");
         }
         this.Emit(this.AtomText(compound.Name));
-        var operand = compound.ArgumentSpan[0];
+        var operand = this.Resolve(compound.ArgumentSpan[0]);
 
         // "- (a,b)" needs the space. Without it, "-(a,b)" would be read as a term with two arguments.
         this.spaceBeforeNext = operand is Compound { Name: ",", ArgumentSpan.Length: 2 } || this.IsOperatorAtom(operand);
@@ -217,7 +244,11 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
         }
     }
 
-    private bool IsOperatorAtom(Term term) => term is Atom atom && operators.IsOperator(atom.Name);
+    private bool IsOperatorAtom(Term term) => this.Resolve(term) is Atom atom && operators.IsOperator(atom.Name);
+
+    // The name that numbervars gives to '$VAR'(N): A, B, ..., Z, A1, B1, and so on.
+    public static string VariableName(int number)
+        => ((char)('A' + (number % 26))).ToString() + (number >= 26 ? (number / 26).ToString(System.Globalization.CultureInfo.InvariantCulture) : "");
 
     // An operator atom next to an operator gets parentheses. Without them, "(-)+a" would be written "- +a" and read as -(+(a)).
     private void WriteOperand(Term operand, int maxPriority)
@@ -225,7 +256,7 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
         if (this.IsOperatorAtom(operand))
         {
             this.Emit("(");
-            this.Emit(this.AtomText(((Atom)operand).Name));
+            this.Emit(this.AtomText(((Atom)this.Resolve(operand)).Name));
             this.Emit(")");
             return;
         }
@@ -247,22 +278,45 @@ internal sealed class TermWriter(OperatorTable operators, WriteOptions options, 
         }
     }
 
+    // A loop, not recursion, follows the tail, so a long list does not overflow the stack. A bound tail variable is
+    // marked like in Write, so that a cyclic list such as L = [a|L] throws instead of looping forever.
     private void WriteList(Compound cell)
     {
-        this.Emit("[");
-        this.Write(cell.ArgumentSpan[0], 999);
-        var tail = cell.ArgumentSpan[1];
-        while (tail is Compound { IsListCell: true } next)
+        var tailVariables = new List<Var>();
+        try
         {
-            this.builder.Append(',');
-            this.Write(next.ArgumentSpan[0], 999);
-            tail = next.ArgumentSpan[1];
+            this.Emit("[");
+            this.Write(cell.ArgumentSpan[0], 999);
+            var tail = this.ResolveTail(cell.ArgumentSpan[1], tailVariables);
+            while (tail is Compound { IsListCell: true } next)
+            {
+                this.builder.Append(',');
+                this.Write(next.ArgumentSpan[0], 999);
+                tail = this.ResolveTail(next.ArgumentSpan[1], tailVariables);
+            }
+            if (tail is not Atom { Name: Atom.EmptyListName })
+            {
+                this.builder.Append('|');
+                this.Write(tail, 999);
+            }
+            this.builder.Append(']');
         }
-        if (tail is not Atom { Name: Atom.EmptyListName })
+        finally
         {
-            this.builder.Append('|');
-            this.Write(tail, 999);
+            foreach (var variable in tailVariables)
+            {
+                this.expanding.Remove(variable);
+            }
         }
-        this.builder.Append(']');
+    }
+
+    private Term ResolveTail(Term tail, List<Var> tailVariables)
+    {
+        if (tail is Var variable && this.Resolve(variable) is not Var)
+        {
+            this.Enter(variable);
+            tailVariables.Add(variable);
+        }
+        return this.Resolve(tail);
     }
 }

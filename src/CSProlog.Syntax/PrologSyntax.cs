@@ -19,9 +19,9 @@ public static class PrologSyntax
         var state = SyntaxState.Of(engine);
         var reader = new PrologReader(text, state.Operators);
         var initializations = new List<Term>();
-        while (reader.ReadClause() is { } result)
+        while (reader.ReadClause() is { } clause)
         {
-            switch (result.Term)
+            switch (clause)
             {
                 case Compound { Name: ":-" or "?-", ArgumentSpan.Length: 1 } directive:
                     if (directive.ArgumentSpan[0] is Compound { Name: "initialization", ArgumentSpan.Length: 1 } initialization)
@@ -37,7 +37,7 @@ public static class PrologSyntax
                     engine.AddClause(Dcg.TranslateRule(rule));
                     break;
                 default:
-                    engine.AddClause(result.Term);
+                    engine.AddClause(clause);
                     break;
             }
         }
