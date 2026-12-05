@@ -133,6 +133,7 @@ public class InputCompletionTest
     [TestCase("member(X, [a, b])")]
     [TestCase("a. b")]
     [TestCase("X = 'a.")]
+    [TestCase("X = \"a.")]
     [TestCase("X = 1. /* not closed")]
     [TestCase("X = a.b")]
     public void NotComplete(string input) => PrologSession.IsComplete(input).IsFalse();

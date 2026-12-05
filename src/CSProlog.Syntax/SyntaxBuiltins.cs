@@ -26,6 +26,19 @@ internal static class SyntaxBuiltins
         engine.DefineDeterministicPredicate("listing", 0, static (context, _) => Listing(context, null));
         engine.DefineDeterministicPredicate("listing", 1, static (context, arguments) => Listing(context, arguments[0]));
         engine.DefineExpandingPredicate("initialization", 1, static (_, arguments) => arguments[0]);
+
+        var state = engine.GetState<SyntaxState>();
+        engine.DefineFlag("double_quotes", () => new Atom(state.DoubleQuotes), value =>
+        {
+            switch (value)
+            {
+                case Atom { Name: "codes" or "chars" or "atom" } atom:
+                    state.DoubleQuotes = atom.Name;
+                    return true;
+                default:
+                    return false;
+            }
+        });
     }
 
     // listing/0 lists all predicates defined by clauses. listing/1 takes Name/Arity, or a Name for all arities.

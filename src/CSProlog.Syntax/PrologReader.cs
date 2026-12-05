@@ -6,9 +6,9 @@ namespace CSProlog;
 internal sealed record ReadResult(Term Term, IReadOnlyList<(string Name, Var Variable)> Variables);
 
 /// <summary>
-/// Reads terms from Prolog text, using an operator table. Variables with the same name in one term are the same variable.
+/// Reads terms from Prolog text, using the operator table and the double_quotes flag of the engine. Variables with the same name in one term are the same variable.
 /// </summary>
-internal sealed class PrologReader(string text, OperatorTable operators)
+internal sealed class PrologReader(string text, SyntaxState state)
 {
     private readonly Tokenizer tokenizer = new(text);
     private readonly Dictionary<string, Var> variables = [];
@@ -91,6 +91,8 @@ internal sealed class PrologReader(string text, OperatorTable operators)
                 return (token.Number!, 0);
             case TokenKind.Variable:
                 return (this.GetVariable(token.Text), 0);
+            case TokenKind.DoubleQuoted:
+                return (this.DoubleQuotedText(token.Text), 0);
             case TokenKind.Name:
                 return this.ParseName(token, maxPriority);
             case TokenKind.Punctuation when token.Text == "(":
@@ -141,7 +143,7 @@ internal sealed class PrologReader(string text, OperatorTable operators)
             return (Negate(next.Number!), 0);
         }
 
-        if (operators.Prefix(name) is { } prefix && CanStartTerm(next) && !this.IsInfixOperatorThatEndsTheOperand(next))
+        if (state.Operators.Prefix(name) is { } prefix && CanStartTerm(next) && !this.IsInfixOperatorThatEndsTheOperand(next))
         {
             var priority = Math.Min(prefix.Priority, maxPriority);
             var argumentPriority = prefix.Type == "fy" ? priority : priority - 1;
@@ -150,6 +152,14 @@ internal sealed class PrologReader(string text, OperatorTable operators)
         }
         return (new Atom(name), 0);
     }
+
+    // The flag is read for each text, so a directive that changes it affects the clauses after it.
+    private Term DoubleQuotedText(string text) => state.DoubleQuotes switch
+    {
+        "atom" => new Atom(text),
+        "chars" => ListShape.Build(text.EnumerateRunes().Select(static rune => (Term)new Atom(rune.ToString()))),
+        _ => ListShape.Build(text.EnumerateRunes().Select(static rune => (Term)new Integer(rune.Value))),
+    };
 
     private static Term Negate(Term number) => number switch
     {
@@ -160,12 +170,12 @@ internal sealed class PrologReader(string text, OperatorTable operators)
     // In "- = x", the "-" is an atom, because "=" is an infix operator that cannot start an operand.
     private bool IsInfixOperatorThatEndsTheOperand(Token next)
         => next.Kind == TokenKind.Name
-        && operators.Infix(next.Text) is not null
-        && operators.Prefix(next.Text) is null;
+        && state.Operators.Infix(next.Text) is not null
+        && state.Operators.Prefix(next.Text) is null;
 
     private static bool CanStartTerm(Token token) => token.Kind switch
     {
-        TokenKind.Number or TokenKind.Variable or TokenKind.Name => true,
+        TokenKind.Number or TokenKind.Variable or TokenKind.Name or TokenKind.DoubleQuoted => true,
         TokenKind.Punctuation => token.Text is "(" or "[" or "{",
         _ => false,
     };
@@ -237,7 +247,7 @@ internal sealed class PrologReader(string text, OperatorTable operators)
             {
                 break;
             }
-            if (operators.Infix(name) is { } infix && infix.Priority <= maxPriority && leftPriority <= infix.ArgumentPriorities.Left)
+            if (state.Operators.Infix(name) is { } infix && infix.Priority <= maxPriority && leftPriority <= infix.ArgumentPriorities.Left)
             {
                 this.Next();
                 var (right, _) = this.Parse(infix.ArgumentPriorities.Right);
@@ -245,7 +255,7 @@ internal sealed class PrologReader(string text, OperatorTable operators)
                 leftPriority = infix.Priority;
                 continue;
             }
-            if (operators.Postfix(name) is { } postfix && postfix.Priority <= maxPriority && leftPriority <= postfix.ArgumentPriorities.Left)
+            if (state.Operators.Postfix(name) is { } postfix && postfix.Priority <= maxPriority && leftPriority <= postfix.ArgumentPriorities.Left)
             {
                 this.Next();
                 left = new Compound(name, left);

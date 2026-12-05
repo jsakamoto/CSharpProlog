@@ -9,6 +9,7 @@ internal enum TokenKind
     Name,
     Variable,
     Number,
+    DoubleQuoted,
     Punctuation,
     End,
     EndOfText,
@@ -64,7 +65,7 @@ internal sealed class Tokenizer(string text)
             case '\'':
                 return Make(TokenKind.Name, this.ReadQuoted('\''), quoted: true);
             case '"':
-                throw this.Error("double_quoted_text_not_supported", startLine, startColumn);
+                return Make(TokenKind.DoubleQuoted, this.ReadQuoted('"'), quoted: true);
             case '`':
                 throw this.Error("back_quoted_text_not_supported", startLine, startColumn);
             case '(' or ')' or '[' or ']' or '{' or '}' or ',' or '|':

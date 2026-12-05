@@ -1,26 +1,35 @@
 namespace CSProlog;
 
 /// <summary>
+/// A Prolog flag of one engine. A flag without <see cref="SetValue"/> is read-only.
+/// <see cref="SetValue"/> gets the new value with its bindings followed, and returns <see langword="false"/> for a value the flag does not take.
+/// </summary>
+internal sealed record PrologFlag(string Name, Func<Term> GetValue, Func<Term, bool>? SetValue);
+
+/// <summary>
 /// Prolog flags, read and changed by <c>current_prolog_flag/2</c> and <c>set_prolog_flag/2</c>.
 /// </summary>
 internal static class FlagBuiltins
 {
-    // Each flag with the function that reads its value. The order is the order in which current_prolog_flag/2 lists them.
-    private static readonly (string Name, Func<PrologEngine, Term> GetValue)[] flags =
-    [
-        ("bounded", static _ => new Atom("false")),
-        ("max_arity", static _ => new Atom("unbounded")),
-        ("integer_rounding_function", static _ => new Atom("toward_zero")),
-        ("occurs_check", static engine => new Atom(engine.OccursCheck ? "true" : "false")),
-    ];
-
     public static void Register(PrologEngine engine)
     {
+        engine.DefineFlag("bounded", static () => new Atom("false"));
+        engine.DefineFlag("max_arity", static () => new Atom("unbounded"));
+        engine.DefineFlag("integer_rounding_function", static () => new Atom("toward_zero"));
+        engine.DefineFlag("occurs_check", () => new Atom(engine.OccursCheck ? "true" : "false"), value =>
+        {
+            switch (value)
+            {
+                case Atom { Name: "true" or "false" } atom:
+                    engine.OccursCheck = atom.Name == "true";
+                    return true;
+                default:
+                    return false;
+            }
+        });
         engine.DefineNondeterministicPredicate("current_prolog_flag", 2, CurrentPrologFlag);
         engine.DefineDeterministicPredicate("set_prolog_flag", 2, SetPrologFlag);
     }
-
-    private static Func<PrologEngine, Term>? FindFlag(string name) => Array.Find(flags, flag => flag.Name == name).GetValue;
 
     private static IEnumerable<bool> CurrentPrologFlag(PredicateContext context, IReadOnlyList<Term> arguments)
     {
@@ -28,13 +37,14 @@ internal static class FlagBuiltins
         switch (flag)
         {
             case Var:
-                foreach (var (name, getValue) in flags)
+                // The list is copied, because a flag can be added while this predicate is backtracked into.
+                foreach (var entry in context.Engine.Flags.ToArray())
                 {
-                    yield return context.Unify(flag, new Atom(name)) && context.Unify(arguments[1], getValue(context.Engine));
+                    yield return context.Unify(flag, new Atom(entry.Name)) && context.Unify(arguments[1], entry.GetValue());
                 }
                 break;
-            case Atom atom when FindFlag(atom.Name) is { } getValue:
-                yield return context.Unify(arguments[1], getValue(context.Engine));
+            case Atom atom when context.Engine.FindFlag(atom.Name) is { } entry:
+                yield return context.Unify(arguments[1], entry.GetValue());
                 break;
             case Atom atom:
                 throw PrologErrors.DomainError("prolog_flag", atom);
@@ -55,20 +65,15 @@ internal static class FlagBuiltins
         {
             throw PrologErrors.TypeError("atom", context.ResolveDeep(flag));
         }
-        if (FindFlag(atom.Name) is null)
+        if (context.Engine.FindFlag(atom.Name) is not { } entry)
         {
             throw PrologErrors.DomainError("prolog_flag", atom);
         }
-        if (atom.Name != "occurs_check")
+        if (entry.SetValue is null)
         {
             throw PrologErrors.PermissionError("modify", "flag", atom);
         }
-        context.Engine.OccursCheck = value switch
-        {
-            Atom { Name: "true" } => true,
-            Atom { Name: "false" } => false,
-            _ => throw PrologErrors.DomainError("flag_value", new Compound("+", atom, context.ResolveDeep(value))),
-        };
-        return true;
+        var resolved = context.ResolveDeep(value);
+        return entry.SetValue(resolved) ? true : throw PrologErrors.DomainError("flag_value", new Compound("+", atom, resolved));
     }
 }

@@ -17,7 +17,7 @@ public static class PrologSyntax
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(text);
         var state = SyntaxState.Of(engine);
-        var reader = new PrologReader(text, state.Operators);
+        var reader = new PrologReader(text, state);
         var initializations = new List<Term>();
         while (reader.ReadClause() is { } clause)
         {
@@ -101,7 +101,7 @@ public static class PrologSyntax
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(query);
         var state = SyntaxState.Of(engine);
-        return (state, new PrologReader(query, state.Operators).ReadQuery());
+        return (state, new PrologReader(query, state).ReadQuery());
     }
 
     private static async IAsyncEnumerable<TextSolution> SolveAsyncCore(PrologEngine engine, SyntaxState state, ReadResult read, [EnumeratorCancellation] CancellationToken cancellationToken)

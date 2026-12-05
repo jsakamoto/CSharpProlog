@@ -50,7 +50,7 @@ The following ideas to make term building shorter were rejected.
 - The first concrete types are `Atom`, `Var`, `Compound`, and `Integer`. They derive from `Term`, and they are all `sealed`.
 - `Integer` exposes its value as `BigInteger` from the start. Changing the property type later would be a breaking change. The engine may keep small values as `long` inside.
 - Term types are not C# `record` types. A `record` adds public members such as `with` support, `Deconstruct`, a copy constructor, and its own `ToString` format, and those can never be removed. Each type is a `sealed class` that implements `IEquatable<T>` itself.
-- Floating point numbers and strings come later, as new term types. Until then, the parser rejects float literals and double-quoted text such as `"abc"`. So the meaning of `"abc"` can be decided later without changing how existing code works. (Floats were added on 2026-12-05 as `Float`. See "Floats" below.)
+- Floating point numbers and strings come later, as new term types. Until then, the parser rejects float literals and double-quoted text such as `"abc"`. So the meaning of `"abc"` can be decided later without changing how existing code works. (Floats were added on 2026-12-05 as `Float`. See "Floats" below. The meaning of `"abc"` was decided on 2026-12-05. See "Double-quoted text" below.)
 - Constructors start strict. For example, a `Compound` needs at least one argument, and a `Var` needs a name. Making a rule looser later is not a breaking change, but making it stricter is. `new Var()` without a name can be added later as a new overload.
 
 ### Names of atoms and variables (2026-12-04)
@@ -307,6 +307,20 @@ These were decided by Claude while implementing, without stopping to ask.
 - **Text of a float.** A float is written with the shortest digits that read back to the same value, and always with a fraction, such as `1.0`, `0.1`, and `-0.0`. When the exponent is 15 or more, or -5 or less, it is written with an exponent, such as `1.0e15` and `1.0e-5`, as in SWI-Prolog.
 - **Reading a float.** As in ISO Prolog, a float needs digits on both sides of the dot. `1.5`, `1.0e10`, and `1.5E-3` are floats. `1e10` is not, and `X = 1.` ends the clause with the integer `1`. A float too large for a `double`, such as `1.0e400`, is the syntax error `illegal_number`.
 
+### Double-quoted text (2026-12-05)
+
+The user chose these.
+
+- **The meaning of `"abc"` follows the ISO Prolog flag `double_quotes`.** Its values are `codes` (a list of character codes), `chars` (a list of one-character atoms), and `atom`. All of them are made of the existing term types, so no new term type is needed for this.
+- **The default is `codes`**, the ISO default. SWI-Prolog reads `"abc"` as its own string type by default, but this was not chosen.
+- **A string type is not added now.** It can be added later as a new value of `double_quotes`, such as `string`. Making it the default then would change what `"abc"` means, so it would be a breaking change.
+
+These were decided by Claude while implementing, without stopping to ask.
+
+- **Each engine keeps its own table of flags.** The core engine had one fixed table of flags. Now each `PrologEngine` keeps a list of flags, and an add-in package adds its own flags to it with the internal `DefineFlag`. The parser package adds `double_quotes`, and keeps its value in `SyntaxState`, because only the reader uses it. `current_prolog_flag/2` lists the flags in the order they were added, so `double_quotes` exists only after the parser package is used on the engine.
+- **The flag is read when the text is parsed, not when it is tokenized.** So `:- set_prolog_flag(double_quotes, chars).` in a consulted text changes how the clauses after it are read, as `op/3` does.
+- **Escapes.** Double-quoted text uses the same escapes as a quoted atom, and `""` inside it is one `"`. A character outside the BMP is one code or one char, not two UTF-16 code units.
+
 ### The goal of the core package (2026-12-04)
 
 The core package is complete when it has enough ISO builtin predicates for common Prolog programs to run on the parser package and the CLI. That means these groups.
@@ -359,7 +373,7 @@ These were decided by Claude while implementing the parser package, without stop
 - **No `read/1` yet.** It was planned for this package, but it needs input streams, which do not exist yet.
 - **Directives.** `Consult` runs `:- Goal` and `?- Goal` once while reading. A failing directive throws a `PrologException` with the ball `directive_failed(Goal)`. `:- initialization(Goal)` runs after the whole text is read. `dynamic/1` and `discontiguous/1` are accepted.
 - **DCG.** `Head --> Body` rules are translated into clauses, with `phrase/2` and `phrase/3`. Pushback (`Head, List --> Body`) is not supported yet.
-- **Tokens.** Variables start with an ASCII uppercase letter or `_`, followed by ASCII letters, digits, or `_`, the same rule as `Var`. Unquoted atoms can use Unicode letters, such as `café`. Integers can be written as `42`, `0x1F`, `0o17`, `0b101`, and `0'a`. Floats are written as `1.5` or `1.0e10` (added on 2026-12-05). Double-quoted text and back-quoted text are syntax errors for now.
+- **Tokens.** Variables start with an ASCII uppercase letter or `_`, followed by ASCII letters, digits, or `_`, the same rule as `Var`. Unquoted atoms can use Unicode letters, such as `café`. Integers can be written as `42`, `0x1F`, `0o17`, `0b101`, and `0'a`. Floats are written as `1.5` or `1.0e10` (added on 2026-12-05). Back-quoted text is a syntax error for now. Double-quoted text follows the `double_quotes` flag (added on 2026-12-05, see "Double-quoted text").
 - **`|` as an infix operator.** `(a | b)` is read as `;(a, b)`.
 - **A prefix operator over the limit is read anyway (2026-12-05).** When a prefix operator has a higher priority than its place allows, the reader lowers it to the limit instead of giving a syntax error. So `X = \+a` is read as `X = (\+a)`, as in SWI-Prolog, although ISO needs the parentheses. A side effect is that `p p a` is also read as `p(p(a))` after `op(500, fx, p)`, which ISO rejects. The user chose to keep this, so that `X = \+a`, which SWI-Prolog users often write, keeps working.
 - **Writing.** Operators are written without spaces, except alphanumeric ones such as `mod`, and a space is added only where two tokens would run together, such as `1- -1`. Unbound variables are written as `_G1`, `_G2`, and so on.

@@ -37,9 +37,9 @@ public class SyntaxErrorTest
     }
 
     [Test]
-    public void DoubleQuotedTextIsNotSupportedYet()
+    public void UnterminatedDoubleQuotedText()
     {
-        Description(QueryError("X = \"abc\"")).Is("double_quoted_text_not_supported");
+        Description(QueryError("X = \"abc")).Is("unterminated_quoted");
     }
 
     [TestCase(@"X = '\x\'")]

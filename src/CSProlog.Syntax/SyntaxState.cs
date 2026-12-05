@@ -9,6 +9,9 @@ internal sealed class SyntaxState
 
     public TextWriter Output { get; set; } = Console.Out;
 
+    // The value of the double_quotes flag: "codes", "chars", or "atom".
+    public string DoubleQuotes { get; set; } = "codes";
+
     // Gets the state of the engine. The first time, it adds the state and the predicates of the syntax package.
     public static SyntaxState Of(PrologEngine engine)
     {

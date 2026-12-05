@@ -94,7 +94,7 @@ Lengths and positions count Unicode code points.
 
 ## Flags
 
-`current_prolog_flag/2`, `set_prolog_flag/2`. The flags are `occurs_check` (which can be changed), `bounded`, `max_arity`, and `integer_rounding_function`.
+`current_prolog_flag/2`, `set_prolog_flag/2`. The flags are `occurs_check` and `double_quotes` (which can be changed), and `bounded`, `max_arity`, and `integer_rounding_function`. `double_quotes` takes `codes` (the default), `chars`, or `atom`.
 
 ## Debugging
 

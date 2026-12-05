@@ -14,6 +14,7 @@ public sealed class PrologEngine
 
     private readonly Dictionary<PredicateIndicator, PredicateEntry> predicates = [];
     private readonly Dictionary<Type, object> states = [];
+    private readonly List<PrologFlag> flags = [];
 
     /// <summary>
     /// Initializes a new engine with the core builtin predicates.
@@ -149,6 +150,21 @@ public sealed class PrologEngine
     }
 
     internal bool TryGetPredicate(PredicateIndicator indicator, [NotNullWhen(true)] out PredicateEntry? entry) => this.predicates.TryGetValue(indicator, out entry);
+
+    // The flags in the order current_prolog_flag/2 lists them.
+    internal IReadOnlyList<PrologFlag> Flags => this.flags;
+
+    internal void DefineFlag(string name, Func<Term> getValue, Func<Term, bool>? setValue = null)
+    {
+        ArgumentNullException.ThrowIfNull(getValue);
+        if (this.FindFlag(name) is not null)
+        {
+            throw new InvalidOperationException($"The flag '{name}' is already defined on this engine.");
+        }
+        this.flags.Add(new(name, getValue, setValue));
+    }
+
+    internal PrologFlag? FindFlag(string name) => this.flags.Find(flag => flag.Name == name);
 
     internal void AddState<T>(T state) where T : class
     {
