@@ -110,6 +110,8 @@ depends(vite, rollup).
 ?- depends(vite, _).
 ```
 
+The first answer is `true`. Press **Next answer**, and you see `true` again. `vite` depends on two packages, `esbuild` and `rollup`. `_` matches each of them, and Prolog gives one answer for each.
+
 Each `_` is a new variable, and Prolog doesn't show its value. The same is true for a variable whose name starts with `_`, such as `_Package`. Later chapters use such names for values that you don't need to see.
 
 ## Try it
