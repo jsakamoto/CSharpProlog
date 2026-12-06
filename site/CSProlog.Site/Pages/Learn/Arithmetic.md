@@ -38,6 +38,11 @@ Chapter 5 showed that `1 + 2` is only a term. To compute it, you ask for it with
 
 The second query gives an error, `instantiation_error`. When Prolog reaches `is`, `X` has no value yet, so there is nothing to compute. Unlike the relations in earlier chapters, arithmetic works only in one direction.
 
+The box shows the error as `ERROR: error(instantiation_error,_G1)`. This is not a crash. It is like an exception in JavaScript. It stops the query, and the box goes on with the next input. The error itself is a term with two arguments.
+
+- The first one says what kind of error it is, here `instantiation_error`.
+- The second one is a place for more details. C#Prolog leaves it empty, so you see a variable that has no value, with a name such as `_G1`. You can ignore it.
+
 ## Comparing numbers
 
 | Goal | True when |

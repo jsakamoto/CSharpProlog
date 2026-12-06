@@ -39,7 +39,7 @@ double(X, Y) :- Y is X * 2.
 - **Library predicates can be replaced.** If you define `append/3` or `member/2` yourself, your version replaces the one of C#Prolog. Other builtin predicates, such as `length/2`, can't be redefined.
 - **Text in double quotes is a list of codes.** `"hi"` is `[104, 105]` by default, as the ISO standard says. Set the flag `double_quotes` to `chars` or `atom` to change it, as chapter 15 shows. SWI-Prolog reads double quotes as its own string type, which C#Prolog doesn't have.
 - **`/` always gives a float.** `X is 4 / 2` gives `2.0`, as the ISO standard says. Some systems give the integer `2` in this case.
-- **Error messages.** Errors are shown as the error term, such as `ERROR: error(instantiation_error,_G1)`.
+- **Error messages.** Errors are shown as the error term, such as `ERROR: error(instantiation_error,_G1)`. [Chapter 7](learn/arithmetic) explains how to read it.
 
 The [list of builtin predicates](docs/builtin-predicates) has the details of each predicate.
 
