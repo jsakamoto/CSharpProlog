@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="description" content="C#Prolog (CSProlog, CSharpProlog) is a Prolog interpreter for .NET, written in C#. Try Prolog in your browser, and read how to use it from C#."/>
+    <!-- %%-PRERENDERING-DEFAULT-TITLE-%% C%23Prolog%20-%20A%20Prolog%20interpreter%20for%20.NET -->
+    <meta property="og:type" content="website"/>
+    <!-- Crawlers need an absolute URL here. -->
+    <meta property="og:image" content="https://jsakamoto.github.io/CSharpProlog/social-preview.png"/>
+    <meta property="og:image:width" content="1280"/>
+    <meta property="og:image:height" content="640"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <base href="/CSharpProlog/"/>
+    <link rel="icon" type="image/png" href="nupkg-icon.png"/>
+    <link href="_framework/dotnet.f8fnrtj3xc.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k="/>
+    <link rel="stylesheet" href="css/app.css"/>
+    <link rel="stylesheet" href="css/code.css"/>
+    <link rel="stylesheet" href="CSProlog.Site.styles.css"/>
+    <script type="importmap">{
+  "imports": {
+    "./_framework/dotnet.js": "./_framework/dotnet.f8fnrtj3xc.js",
+    "./_framework/dotnet.native.js": "./_framework/dotnet.native.gyn70opcq7.js",
+    "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.uyfhwbfd13.js"
+  },
+  "scopes": {},
+  "integrity": {
+    "./_framework/dotnet.f8fnrtj3xc.js": "sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k=",
+    "./_framework/dotnet.js": "sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k=",
+    "./_framework/dotnet.native.gyn70opcq7.js": "sha256-CGXO5wJDgp4QyoSfSYv0JaZ1uC6L0dqruBFTPjXyxRc=",
+    "./_framework/dotnet.native.js": "sha256-CGXO5wJDgp4QyoSfSYv0JaZ1uC6L0dqruBFTPjXyxRc=",
+    "./_framework/dotnet.runtime.js": "sha256-FsddKLA9kAdfVKI0lZFago0rrc/gNe0yrVtP7+D/qN0=",
+    "./_framework/dotnet.runtime.uyfhwbfd13.js": "sha256-FsddKLA9kAdfVKI0lZFago0rrc/gNe0yrVtP7+D/qN0="
+  }
+}</script>
+    <script>
+        // This is not JS interop. It applies the saved color mode before the first paint, to avoid a flash of the wrong color.
+        (() => {
+            try {
+                const mode = localStorage.getItem("csprolog-color-mode");
+                if (mode === "light" || mode === "dark") document.documentElement.setAttribute("data-theme", mode);
+            } catch { }
+        })();
+    </script>
+
+<!-- %%-PRERENDERING-HEADOUTLET-BEGIN-%% -->
+<title>Command line tool - C#Prolog</title>
+<!-- %%-PRERENDERING-HEADOUTLET-END-%% -->
+</head>
+
+<body>
+    <div id="app">
+<!-- %%-PRERENDERING-BEGIN-%% -->
+<header class="site-header" b-07ya0vnkc8><div class="container header-inner" b-07ya0vnkc8><a class="brand" href="./" b-07ya0vnkc8><img class="brand-mark" src="nupkg-icon.png" alt width="32" height="32" b-07ya0vnkc8>
+            <span b-07ya0vnkc8>C#Prolog</span></a>
+        <nav class="main-nav" aria-label="Main" b-07ya0vnkc8><a href="./">Home</a>
+            <a href="./#try-it" b-07ya0vnkc8>Playground</a>
+            <a href="learn">Learn</a>
+            <a href="docs" class="active" aria-current="page">Docs</a>
+            <a href="https://github.com/jsakamoto/CSharpProlog" b-07ya0vnkc8>GitHub</a></nav>
+        <div class="color-mode" role="radiogroup" aria-label="Color mode" b-2143pmlupr><button type="button" role="radio" aria-checked="true" title="Follow the system setting" class="selected" disabled b-2143pmlupr><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" b-2143pmlupr><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+            <span class="visually-hidden" b-2143pmlupr>Follow the system setting</span></button><button type="button" role="radio" aria-checked="false" title="Light mode" disabled b-2143pmlupr><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" b-2143pmlupr><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <span class="visually-hidden" b-2143pmlupr>Light mode</span></button><button type="button" role="radio" aria-checked="false" title="Dark mode" disabled b-2143pmlupr><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" b-2143pmlupr><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <span class="visually-hidden" b-2143pmlupr>Dark mode</span></button></div></div></header>
+
+<main b-07ya0vnkc8><div class="container docs" b-jcfda0uwvv><nav class="docs-nav" aria-label="Documents" b-jcfda0uwvv><p class="docs-nav-title" b-jcfda0uwvv>Documents</p><a href="docs">Overview</a><a href="docs/getting-started">Getting started</a><a href="docs/csharp-api">C# API</a><a href="docs/prolog-text">Prolog text</a><a href="docs/builtin-predicates">Builtin predicates</a><a href="docs/cli" class="active" aria-current="page">Command line tool</a><a href="docs/migration">Moving from version 6</a></nav>
+    <article class="markdown-body" b-jcfda0uwvv><h1 id="command-line-tool">Command line tool</h1>
+<p><code>CSProlog.Cli</code> is a .NET tool with an interactive Prolog console, like the top level of other Prolog systems.</p>
+<h2 id="running-it">Running it</h2>
+<p>Run it without installing it.</p>
+<pre class="language-bash"><code class="language-bash">dnx CSProlog.Cli</code></pre><p>Or install it, and run the <code>csprolog</code> command.</p>
+<pre class="language-bash"><code class="language-bash">dotnet tool <span class="token function">install</span> <span class="token parameter variable">-g</span> CSProlog.Cli
+csprolog</code></pre><h2 id="queries">Queries</h2>
+<p>Type a query that ends with a period. A query can span several lines. After each answer, press <code>;</code> for the next answer, or Enter to stop.</p>
+<pre class="language-plain"><code class="language-plain">?- member(X, [a, b]).
+X = a ;
+X = b ;
+false.</code></pre><ul>
+<li><code>false.</code> means that there is no more answer.</li>
+<li>An error is shown as <code>ERROR:</code> and the error term.</li>
+<li>Ctrl+C stops a running query.</li>
+<li>The arrow keys bring back earlier input. The history is saved in <code>~/.csprolog/history</code>.</li>
+<li><code>halt.</code> or Ctrl+D ends the console. <code>halt(N).</code> ends it with the exit code <code>N</code>.</li>
+</ul>
+<h2 id="tracing">Tracing</h2>
+<p><code>trace.</code> turns on tracing, and <code>notrace.</code> turns it off. <code>spy(Name/Arity).</code> traces only that predicate. While tracing, the console shows each step of a call and waits for a key.</p>
+<pre class="language-plain"><code class="language-plain">?- trace.
+true.
+?- member(X, [a]).
+   Call: (1) member(_G1,[a]) ? creep
+   Exit: (1) member(a,[a]) ? creep
+X = a.</code></pre><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enter, <code>c</code>, or space</td>
+<td>Goes to the next step (creep).</td>
+</tr>
+<tr>
+<td><code>s</code></td>
+<td>Skips the steps inside this call.</td>
+</tr>
+<tr>
+<td><code>l</code></td>
+<td>Turns off tracing, and goes on until a spy point (leap).</td>
+</tr>
+<tr>
+<td><code>a</code></td>
+<td>Stops the query (abort).</td>
+</tr>
+</tbody>
+</table>
+<p>Call, Exit, Redo, and Fail are the ports of the call. The number in parentheses is the depth of the call. With redirected input, the console shows the steps and does not wait.</p>
+<h2 id="files">Files</h2>
+<p>Files given on the command line are consulted first.</p>
+<pre class="language-bash"><code class="language-bash">csprolog family.pl</code></pre><p>In the console, <code>consult(family).</code> and <code>[family].</code> consult a file. A file name without an extension also tries <code>.pl</code>.</p>
+<h2 id="adding-clauses-as-you-type">Adding clauses as you type</h2>
+<p>With <code>--input-mode consult</code>, the console adds what you type to the database, and shows what was added. Input that starts with <code>?- </code> is still a query. The prompt is <code>|: </code> in this mode.</p>
+<pre class="language-plain"><code class="language-plain">|: human(socrates).
+Added 1 clause to human/1.
+|: ?- human(X).
+X = socrates ;
+false.</code></pre><h2 id="options">Options</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--input-mode query</code></td>
+<td>Treats all input as queries. This is the default.</td>
+</tr>
+<tr>
+<td><code>--input-mode consult</code></td>
+<td>Adds input to the database. Input that starts with <code>?- </code> is a query.</td>
+</tr>
+<tr>
+<td><code>--help</code></td>
+<td>Shows the help.</td>
+</tr>
+<tr>
+<td><code>--version</code></td>
+<td>Shows the version.</td>
+</tr>
+</tbody>
+</table>
+<p><code>dnx</code> itself also has options such as <code>--version</code> and <code>--help</code>. To pass them to the tool, put <code>--</code> before them.</p>
+<pre class="language-bash"><code class="language-bash">dnx CSProlog.Cli -- <span class="token parameter variable">--version</span></code></pre><h2 id="redirected-input">Redirected input</h2>
+<p>When the input is not a terminal, the console shows no prompt and waits for no key. It shows all the answers of each query, and ends at the end of the input.</p>
+<pre class="language-bash"><code class="language-bash"><span class="token builtin class-name">echo</span> <span class="token string">"member(X, [a, b])."</span> <span class="token operator">|</span> csprolog</code></pre></article></div></main>
+
+<footer class="site-footer" b-07ya0vnkc8><div class="container footer-inner" b-07ya0vnkc8><p b-07ya0vnkc8><strong b-07ya0vnkc8>C#Prolog</strong> is released under the
+            <a href="https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/LICENSE" b-07ya0vnkc8>Mozilla Public License 2.0</a>.
+            Its first versions were written by John Pool.
+        </p>
+        <p b-07ya0vnkc8>
+            The code blocks are highlighted by <a href="https://github.com/jsakamoto/Toolbelt.Blazor.Prismizor" b-07ya0vnkc8>Prismizor</a>, a C# port of Prism.js.
+            The fonts of this site are Open Sans and Space Grotesk, under the SIL Open Font License.
+        </p>
+        <p b-07ya0vnkc8><a href="https://github.com/jsakamoto/CSharpProlog" b-07ya0vnkc8>GitHub</a>
+            <a href="https://www.nuget.org/packages/CSProlog/" b-07ya0vnkc8>NuGet</a>
+            <a href="https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/RELEASE-NOTES.txt" b-07ya0vnkc8>Release notes</a></p></div></footer>
+<!-- %%-PRERENDERING-END-%% -->
+</div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script src="brotliloader.min.js" type="module"></script>
+
+
+
+</body></html>

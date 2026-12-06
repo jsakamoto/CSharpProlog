@@ -1,0 +1,158 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="description" content="C#Prolog (CSProlog, CSharpProlog) is a Prolog interpreter for .NET, written in C#. Try Prolog in your browser, and read how to use it from C#."/>
+    <!-- %%-PRERENDERING-DEFAULT-TITLE-%% C%23Prolog%20-%20A%20Prolog%20interpreter%20for%20.NET -->
+    <meta property="og:type" content="website"/>
+    <!-- Crawlers need an absolute URL here. -->
+    <meta property="og:image" content="https://jsakamoto.github.io/CSharpProlog/social-preview.png"/>
+    <meta property="og:image:width" content="1280"/>
+    <meta property="og:image:height" content="640"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <base href="/CSharpProlog/"/>
+    <link rel="icon" type="image/png" href="nupkg-icon.png"/>
+    <link href="_framework/dotnet.f8fnrtj3xc.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k="/>
+    <link rel="stylesheet" href="css/app.css"/>
+    <link rel="stylesheet" href="css/code.css"/>
+    <link rel="stylesheet" href="CSProlog.Site.styles.css"/>
+    <script type="importmap">{
+  "imports": {
+    "./_framework/dotnet.js": "./_framework/dotnet.f8fnrtj3xc.js",
+    "./_framework/dotnet.native.js": "./_framework/dotnet.native.gyn70opcq7.js",
+    "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.uyfhwbfd13.js"
+  },
+  "scopes": {},
+  "integrity": {
+    "./_framework/dotnet.f8fnrtj3xc.js": "sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k=",
+    "./_framework/dotnet.js": "sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k=",
+    "./_framework/dotnet.native.gyn70opcq7.js": "sha256-CGXO5wJDgp4QyoSfSYv0JaZ1uC6L0dqruBFTPjXyxRc=",
+    "./_framework/dotnet.native.js": "sha256-CGXO5wJDgp4QyoSfSYv0JaZ1uC6L0dqruBFTPjXyxRc=",
+    "./_framework/dotnet.runtime.js": "sha256-FsddKLA9kAdfVKI0lZFago0rrc/gNe0yrVtP7+D/qN0=",
+    "./_framework/dotnet.runtime.uyfhwbfd13.js": "sha256-FsddKLA9kAdfVKI0lZFago0rrc/gNe0yrVtP7+D/qN0="
+  }
+}</script>
+    <script>
+        // This is not JS interop. It applies the saved color mode before the first paint, to avoid a flash of the wrong color.
+        (() => {
+            try {
+                const mode = localStorage.getItem("csprolog-color-mode");
+                if (mode === "light" || mode === "dark") document.documentElement.setAttribute("data-theme", mode);
+            } catch { }
+        })();
+    </script>
+
+<!-- %%-PRERENDERING-HEADOUTLET-BEGIN-%% -->
+<title>C#Prolog and other Prolog systems - Learn Prolog - C#Prolog</title>
+<!-- %%-PRERENDERING-HEADOUTLET-END-%% -->
+</head>
+
+<body>
+    <div id="app">
+<!-- %%-PRERENDERING-BEGIN-%% -->
+<header class="site-header" b-07ya0vnkc8><div class="container header-inner" b-07ya0vnkc8><a class="brand" href="./" b-07ya0vnkc8><img class="brand-mark" src="nupkg-icon.png" alt width="32" height="32" b-07ya0vnkc8>
+            <span b-07ya0vnkc8>C#Prolog</span></a>
+        <nav class="main-nav" aria-label="Main" b-07ya0vnkc8><a href="./">Home</a>
+            <a href="./#try-it" b-07ya0vnkc8>Playground</a>
+            <a href="learn" class="active" aria-current="page">Learn</a>
+            <a href="docs">Docs</a>
+            <a href="https://github.com/jsakamoto/CSharpProlog" b-07ya0vnkc8>GitHub</a></nav>
+        <div class="color-mode" role="radiogroup" aria-label="Color mode" b-2143pmlupr><button type="button" role="radio" aria-checked="true" title="Follow the system setting" class="selected" disabled b-2143pmlupr><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" b-2143pmlupr><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+            <span class="visually-hidden" b-2143pmlupr>Follow the system setting</span></button><button type="button" role="radio" aria-checked="false" title="Light mode" disabled b-2143pmlupr><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" b-2143pmlupr><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <span class="visually-hidden" b-2143pmlupr>Light mode</span></button><button type="button" role="radio" aria-checked="false" title="Dark mode" disabled b-2143pmlupr><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" b-2143pmlupr><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <span class="visually-hidden" b-2143pmlupr>Dark mode</span></button></div></div></header>
+
+<main b-07ya0vnkc8><div class="container learn" b-744ytpox8l><nav class="learn-nav" aria-label="Learn Prolog" b-744ytpox8l><a href="learn">Learn Prolog</a><p class="learn-nav-part" b-744ytpox8l>How Prolog thinks</p><a href="learn/introduction">1. Introduction</a><a href="learn/facts-and-queries">2. Facts and queries</a><a href="learn/rules">3. Rules</a><a href="learn/recursion">4. Recursion</a><a href="learn/terms-and-unification">5. Terms and unification</a><a href="learn/lists">6. Lists</a><a href="learn/arithmetic">7. Arithmetic</a><p class="learn-nav-part" b-744ytpox8l>Search and control</p><a href="learn/backtracking">8. Searching by backtracking</a><a href="learn/negation-and-cut">9. Negation and cut</a><a href="learn/collecting-solutions">10. Collecting solutions</a><p class="learn-nav-part" b-744ytpox8l>Project 1. The Game of Life</p><a href="learn/life-board">11. The board</a><a href="learn/life-rules">12. The rules</a><a href="learn/life-running">13. Running and drawing</a><p class="learn-nav-part" b-744ytpox8l>Text and grammar rules</p><a href="learn/dcg">14. Grammar rules</a><a href="learn/characters">15. Text as characters</a><p class="learn-nav-part" b-744ytpox8l>Project 2. Markdown to HTML</p><a href="learn/markdown-document">16. The document as a term</a><a href="learn/markdown-blocks">17. Reading blocks</a><a href="learn/markdown-inline">18. Reading inside a line</a><a href="learn/markdown-html">19. Writing HTML</a><p class="learn-nav-part" b-744ytpox8l>Appendix</p><a href="learn/differences" class="active" aria-current="page">C#Prolog and other Prolog systems</a></nav>
+    <div b-744ytpox8l><article class="markdown-body" b-744ytpox8l><h1 id="cprolog-and-other-prolog-systems">C#Prolog and other Prolog systems</h1>
+<p>Prolog has an ISO standard, and C#Prolog follows it in most places. But each Prolog system also has its own extras. When you copy code from a book or from the web, you may find something that C#Prolog doesn't have yet. This page lists the most common cases.</p>
+<h2 id="not-available-yet">Not available yet</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>What to use instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text in back quotes, such as <code>`hello`</code></td>
+<td>A quoted atom</td>
+</tr>
+<tr>
+<td><code>format/2</code> and <code>format/3</code></td>
+<td><code>write/1</code>, <code>writeq/1</code>, <code>nl/0</code>, and <code>tab/1</code></td>
+</tr>
+<tr>
+<td><code>maplist/2</code> and its friends</td>
+<td>A recursive predicate, or <code>findall/3</code> and <code>forall/2</code></td>
+</tr>
+<tr>
+<td><code>read/1</code> and other input from the user</td>
+<td>Write the input in the query</td>
+</tr>
+<tr>
+<td>Files, <code>open/3</code>, and streams</td>
+<td>The command line tool can load files with <code>consult/1</code></td>
+</tr>
+<tr>
+<td>Grammar rules with pushback, such as <code>a, [x] --&gt; b</code></td>
+<td>Pass the extra words as an argument</td>
+</tr>
+<tr>
+<td>Constraint libraries, such as CLP(FD)</td>
+<td>Generate and test, as in chapter 8</td>
+</tr>
+<tr>
+<td>Modules</td>
+<td>Choose names that don't clash</td>
+</tr>
+</tbody>
+</table>
+<p>For example, <code>my_maplist/3</code> below does the work of <code>maplist/3</code> as a normal predicate. You can copy it into your program.</p>
+<div class="cell" b-v2ireikhkz><textarea aria-label="Prolog program and queries" spellcheck="false" autocomplete="off" disabled b-v2ireikhkz>my_maplist(_, [], []).&#xA;my_maplist(G, [X | Xs], [Y | Ys]) :- call(G, X, Y), my_maplist(G, Xs, Ys).&#xA;&#xA;double(X, Y) :- Y is X * 2.&#xA;&#xA;?- my_maplist(double, [1, 2, 3], L).</textarea>
+
+    <div class="cell-buttons" b-v2ireikhkz><button type="button" class="btn btn-primary btn-small" disabled b-v2ireikhkz>Run</button>
+            <button type="button" class="btn btn-outline btn-small" disabled b-v2ireikhkz>Reset</button></div></div><p><code>call(G, X, Y)</code> calls the goal <code>G</code> with two more arguments, so <code>call(double, 1, Y)</code> runs <code>double(1, Y)</code>.</p>
+<h2 id="small-differences">Small differences</h2>
+<ul>
+<li><strong>A query shows <code>true</code> and waits.</strong> After an answer, C#Prolog always offers to look for the next one, even when there is none. Other systems often know that there are no more answers, and end the query at once.</li>
+<li><strong>Library predicates can be replaced.</strong> If you define <code>append/3</code> or <code>member/2</code> yourself, your version replaces the one of C#Prolog. Other builtin predicates, such as <code>length/2</code>, can't be redefined.</li>
+<li><strong>Text in double quotes is a list of codes.</strong> <code>&quot;hi&quot;</code> is <code>[104, 105]</code> by default, as the ISO standard says. Set the flag <code>double_quotes</code> to <code>chars</code> or <code>atom</code> to change it, as chapter 15 shows. SWI-Prolog reads double quotes as its own string type, which C#Prolog doesn't have.</li>
+<li><strong><code>/</code> always gives a float.</strong> <code>X is 4 / 2</code> gives <code>2.0</code>, as the ISO standard says. Some systems give the integer <code>2</code> in this case.</li>
+<li><strong>Error messages.</strong> Errors are shown as the error term, such as <code>ERROR: error(instantiation_error,_G1)</code>. <a href="learn/arithmetic">Chapter 7</a> explains how to read it.</li>
+</ul>
+<p>The <a href="docs/builtin-predicates">list of builtin predicates</a> has the details of each predicate.</p>
+<h2 id="what-to-read-next">What to read next</h2>
+<ul>
+<li><a href="https://lpn.swi-prolog.org/" target="_blank">Learn Prolog Now!</a> is a free online book. It covers the same ground in more depth.</li>
+<li>The <a href="https://www.swi-prolog.org/pldoc/doc_for?object=manual" target="_blank">SWI-Prolog manual</a> describes many predicates that are common in Prolog systems.</li>
+<li>&quot;The Art of Prolog&quot; by Leon Sterling and Ehud Shapiro is a classic book about programming in Prolog.</li>
+<li>To use C#Prolog from your own .NET program, read <a href="docs/getting-started">Getting started</a> and the <a href="docs/csharp-api">C# API</a>.</li>
+</ul>
+</article><nav class="pager" aria-label="Previous and next pages" b-744ytpox8l><a class="pager-previous" href="learn/markdown-html" b-744ytpox8l><span b-744ytpox8l>Previous</span>19. Writing HTML</a></nav></div></div></main>
+
+<footer class="site-footer" b-07ya0vnkc8><div class="container footer-inner" b-07ya0vnkc8><p b-07ya0vnkc8><strong b-07ya0vnkc8>C#Prolog</strong> is released under the
+            <a href="https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/LICENSE" b-07ya0vnkc8>Mozilla Public License 2.0</a>.
+            Its first versions were written by John Pool.
+        </p>
+        <p b-07ya0vnkc8>
+            The code blocks are highlighted by <a href="https://github.com/jsakamoto/Toolbelt.Blazor.Prismizor" b-07ya0vnkc8>Prismizor</a>, a C# port of Prism.js.
+            The fonts of this site are Open Sans and Space Grotesk, under the SIL Open Font License.
+        </p>
+        <p b-07ya0vnkc8><a href="https://github.com/jsakamoto/CSharpProlog" b-07ya0vnkc8>GitHub</a>
+            <a href="https://www.nuget.org/packages/CSProlog/" b-07ya0vnkc8>NuGet</a>
+            <a href="https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/RELEASE-NOTES.txt" b-07ya0vnkc8>Release notes</a></p></div></footer>
+<!-- %%-PRERENDERING-END-%% -->
+</div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script src="brotliloader.min.js" type="module"></script>
+
+
+
+</body></html>

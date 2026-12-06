@@ -1,0 +1,146 @@
+<!DOCTYPE html><html lang="en"><head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="description" content="C#Prolog (CSProlog, CSharpProlog) is a Prolog interpreter for .NET, written in C#. Try Prolog in your browser, and read how to use it from C#."/>
+    <!-- %%-PRERENDERING-DEFAULT-TITLE-%% C%23Prolog%20-%20A%20Prolog%20interpreter%20for%20.NET -->
+    <meta property="og:type" content="website"/>
+    <!-- Crawlers need an absolute URL here. -->
+    <meta property="og:image" content="https://jsakamoto.github.io/CSharpProlog/social-preview.png"/>
+    <meta property="og:image:width" content="1280"/>
+    <meta property="og:image:height" content="640"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <base href="/CSharpProlog/"/>
+    <link rel="icon" type="image/png" href="nupkg-icon.png"/>
+    <link href="_framework/dotnet.f8fnrtj3xc.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k="/>
+    <link rel="stylesheet" href="css/app.css"/>
+    <link rel="stylesheet" href="css/code.css"/>
+    <link rel="stylesheet" href="CSProlog.Site.styles.css"/>
+    <script type="importmap">{
+  "imports": {
+    "./_framework/dotnet.js": "./_framework/dotnet.f8fnrtj3xc.js",
+    "./_framework/dotnet.native.js": "./_framework/dotnet.native.gyn70opcq7.js",
+    "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.uyfhwbfd13.js"
+  },
+  "scopes": {},
+  "integrity": {
+    "./_framework/dotnet.f8fnrtj3xc.js": "sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k=",
+    "./_framework/dotnet.js": "sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k=",
+    "./_framework/dotnet.native.gyn70opcq7.js": "sha256-CGXO5wJDgp4QyoSfSYv0JaZ1uC6L0dqruBFTPjXyxRc=",
+    "./_framework/dotnet.native.js": "sha256-CGXO5wJDgp4QyoSfSYv0JaZ1uC6L0dqruBFTPjXyxRc=",
+    "./_framework/dotnet.runtime.js": "sha256-FsddKLA9kAdfVKI0lZFago0rrc/gNe0yrVtP7+D/qN0=",
+    "./_framework/dotnet.runtime.uyfhwbfd13.js": "sha256-FsddKLA9kAdfVKI0lZFago0rrc/gNe0yrVtP7+D/qN0="
+  }
+}</script>
+    <script>
+        // This is not JS interop. It applies the saved color mode before the first paint, to avoid a flash of the wrong color.
+        (() => {
+            try {
+                const mode = localStorage.getItem("csprolog-color-mode");
+                if (mode === "light" || mode === "dark") document.documentElement.setAttribute("data-theme", mode);
+            } catch { }
+        })();
+    </script>
+
+<!-- %%-PRERENDERING-HEADOUTLET-BEGIN-%% -->
+<title>Facts and queries - Learn Prolog - C#Prolog</title>
+<!-- %%-PRERENDERING-HEADOUTLET-END-%% -->
+</head>
+
+<body>
+    <div id="app">
+<!-- %%-PRERENDERING-BEGIN-%% -->
+<header class="site-header" b-07ya0vnkc8><div class="container header-inner" b-07ya0vnkc8><a class="brand" href="./" b-07ya0vnkc8><img class="brand-mark" src="nupkg-icon.png" alt width="32" height="32" b-07ya0vnkc8>
+            <span b-07ya0vnkc8>C#Prolog</span></a>
+        <nav class="main-nav" aria-label="Main" b-07ya0vnkc8><a href="./">Home</a>
+            <a href="./#try-it" b-07ya0vnkc8>Playground</a>
+            <a href="learn" class="active" aria-current="page">Learn</a>
+            <a href="docs">Docs</a>
+            <a href="https://github.com/jsakamoto/CSharpProlog" b-07ya0vnkc8>GitHub</a></nav>
+        <div class="color-mode" role="radiogroup" aria-label="Color mode" b-2143pmlupr><button type="button" role="radio" aria-checked="true" title="Follow the system setting" class="selected" disabled b-2143pmlupr><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" b-2143pmlupr><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+            <span class="visually-hidden" b-2143pmlupr>Follow the system setting</span></button><button type="button" role="radio" aria-checked="false" title="Light mode" disabled b-2143pmlupr><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" b-2143pmlupr><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <span class="visually-hidden" b-2143pmlupr>Light mode</span></button><button type="button" role="radio" aria-checked="false" title="Dark mode" disabled b-2143pmlupr><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" b-2143pmlupr><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+            <span class="visually-hidden" b-2143pmlupr>Dark mode</span></button></div></div></header>
+
+<main b-07ya0vnkc8><div class="container learn" b-744ytpox8l><nav class="learn-nav" aria-label="Learn Prolog" b-744ytpox8l><a href="learn">Learn Prolog</a><p class="learn-nav-part" b-744ytpox8l>How Prolog thinks</p><a href="learn/introduction">1. Introduction</a><a href="learn/facts-and-queries" class="active" aria-current="page">2. Facts and queries</a><a href="learn/rules">3. Rules</a><a href="learn/recursion">4. Recursion</a><a href="learn/terms-and-unification">5. Terms and unification</a><a href="learn/lists">6. Lists</a><a href="learn/arithmetic">7. Arithmetic</a><p class="learn-nav-part" b-744ytpox8l>Search and control</p><a href="learn/backtracking">8. Searching by backtracking</a><a href="learn/negation-and-cut">9. Negation and cut</a><a href="learn/collecting-solutions">10. Collecting solutions</a><p class="learn-nav-part" b-744ytpox8l>Project 1. The Game of Life</p><a href="learn/life-board">11. The board</a><a href="learn/life-rules">12. The rules</a><a href="learn/life-running">13. Running and drawing</a><p class="learn-nav-part" b-744ytpox8l>Text and grammar rules</p><a href="learn/dcg">14. Grammar rules</a><a href="learn/characters">15. Text as characters</a><p class="learn-nav-part" b-744ytpox8l>Project 2. Markdown to HTML</p><a href="learn/markdown-document">16. The document as a term</a><a href="learn/markdown-blocks">17. Reading blocks</a><a href="learn/markdown-inline">18. Reading inside a line</a><a href="learn/markdown-html">19. Writing HTML</a><p class="learn-nav-part" b-744ytpox8l>Appendix</p><a href="learn/differences">C#Prolog and other Prolog systems</a></nav>
+    <div b-744ytpox8l><article class="markdown-body" b-744ytpox8l><h1 id="facts-and-queries">2. Facts and queries</h1>
+<p>In this chapter, you describe the dependencies of a web app as facts, and ask questions about them.</p>
+<h2 id="facts">Facts</h2>
+<p>The simplest clause is a <strong>fact</strong>. This fact says that <code>my_app</code> depends on <code>react</code>.</p>
+<pre class="language-prolog"><code class="language-prolog"><span class="token function">depends</span><span class="token punctuation">(</span>my_app<span class="token punctuation">,</span> react<span class="token punctuation">)</span><span class="token operator">.</span></code></pre><ul>
+<li><code>depends</code> is the name of the relation. Prolog calls it a <strong>predicate</strong>.</li>
+<li><code>my_app</code> and <code>react</code> are the <strong>arguments</strong>. Here they are <strong>atoms</strong>, constant names. An atom starts with a lowercase letter.</li>
+<li>The fact ends with a period.</li>
+</ul>
+<p>The order of the arguments has a meaning that you decide. Here the first argument is the package that depends on the second one. Prolog itself doesn't know what <code>depends</code> means. It only knows that this fact is true.</p>
+<p>We write the predicate as <code>depends/2</code>, which means &quot;<code>depends</code> with 2 arguments&quot;. <code>depends/2</code> and <code>depends/3</code> are different predicates.</p>
+<h2 id="queries">Queries</h2>
+<p>A <strong>query</strong> asks whether something is true. Press <strong>Run</strong>.</p>
+<div class="cell" b-v2ireikhkz><textarea aria-label="Prolog program and queries" spellcheck="false" autocomplete="off" disabled b-v2ireikhkz>depends(my_app, react).&#xA;depends(my_app, vite).&#xA;depends(react, scheduler).&#xA;depends(vite, esbuild).&#xA;depends(vite, rollup).&#xA;&#xA;?- depends(my_app, react).&#xA;?- depends(my_app, lodash).</textarea>
+
+    <div class="cell-buttons" b-v2ireikhkz><button type="button" class="btn btn-primary btn-small" disabled b-v2ireikhkz>Run</button>
+            <button type="button" class="btn btn-outline btn-small" disabled b-v2ireikhkz>Reset</button></div></div><p>The first query shows <code>true</code>. It means that the query follows from the facts. Prolog then offers to look for another answer, because it hasn't checked all the facts yet. Press <strong>Next answer</strong>, and it says <code>false.</code>, because there are no more. You can also press <strong>Done</strong> right away.</p>
+<p>The second query is <code>false.</code>, because no fact says that <code>my_app</code> depends on <code>lodash</code>. Prolog knows only what you told it. Anything else is false.</p>
+<h2 id="variables">Variables</h2>
+<p>A name that starts with an uppercase letter or <code>_</code> is a <strong>variable</strong>. A query with a variable asks which values make it true.</p>
+<div class="cell" b-v2ireikhkz><textarea aria-label="Prolog program and queries" spellcheck="false" autocomplete="off" disabled b-v2ireikhkz>depends(my_app, react).&#xA;depends(my_app, vite).&#xA;depends(react, scheduler).&#xA;depends(vite, esbuild).&#xA;depends(vite, rollup).&#xA;&#xA;?- depends(my_app, Package).</textarea>
+
+    <div class="cell-buttons" b-v2ireikhkz><button type="button" class="btn btn-primary btn-small" disabled b-v2ireikhkz>Run</button>
+            <button type="button" class="btn btn-outline btn-small" disabled b-v2ireikhkz>Reset</button></div></div><p>The first answer is <code>Package = react</code>. Press <strong>Next answer</strong> to get <code>Package = vite</code>. Press it once more, and Prolog says <code>false.</code>, because there are no more answers.</p>
+<p>Prolog tries the facts from top to bottom. For each fact that matches the query, it gives one answer.</p>
+<h2 id="ask-in-any-direction">Ask in any direction</h2>
+<p>The facts don't say which argument is the input. You can put the variable anywhere, or use two variables.</p>
+<div class="cell" b-v2ireikhkz><textarea aria-label="Prolog program and queries" spellcheck="false" autocomplete="off" disabled b-v2ireikhkz>depends(my_app, react).&#xA;depends(my_app, vite).&#xA;depends(react, scheduler).&#xA;depends(vite, esbuild).&#xA;depends(vite, rollup).&#xA;&#xA;% Who depends on esbuild?&#xA;?- depends(Who, esbuild).&#xA;&#xA;% Every pair&#xA;?- depends(From, To).</textarea>
+
+    <div class="cell-buttons" b-v2ireikhkz><button type="button" class="btn btn-primary btn-small" disabled b-v2ireikhkz>Run</button>
+            <button type="button" class="btn btn-outline btn-small" disabled b-v2ireikhkz>Reset</button></div></div><p>In JavaScript, you would need one function to find the dependencies of a package, and another function to find the packages that depend on it. In Prolog, the same facts answer both questions. This is one of the most important ideas in Prolog, and you will see it again and again.</p>
+<h2 id="and-in-a-query">&quot;And&quot; in a query</h2>
+<p>A comma in a query means &quot;and&quot;. This query asks for a package that <code>my_app</code> depends on and that depends on <code>esbuild</code>.</p>
+<div class="cell" b-v2ireikhkz><textarea aria-label="Prolog program and queries" spellcheck="false" autocomplete="off" disabled b-v2ireikhkz>depends(my_app, react).&#xA;depends(my_app, vite).&#xA;depends(react, scheduler).&#xA;depends(vite, esbuild).&#xA;depends(vite, rollup).&#xA;&#xA;?- depends(my_app, X), depends(X, esbuild).</textarea>
+
+    <div class="cell-buttons" b-v2ireikhkz><button type="button" class="btn btn-primary btn-small" disabled b-v2ireikhkz>Run</button>
+            <button type="button" class="btn btn-outline btn-small" disabled b-v2ireikhkz>Reset</button></div></div><p>The variable <code>X</code> must have the same value in both parts. Prolog first tries <code>X = react</code>, but <code>depends(react, esbuild)</code> is not true. So it goes back and tries <code>X = vite</code>, and that works. Going back to try another value is called <strong>backtracking</strong>. Chapter 8 is all about it.</p>
+<h2 id="the-anonymous-variable">The anonymous variable</h2>
+<p>When you don't care about a value, use <code>_</code>. This query asks whether <code>vite</code> depends on anything, without showing what.</p>
+<div class="cell" b-v2ireikhkz><textarea aria-label="Prolog program and queries" spellcheck="false" autocomplete="off" disabled b-v2ireikhkz>depends(my_app, react).&#xA;depends(my_app, vite).&#xA;depends(react, scheduler).&#xA;depends(vite, esbuild).&#xA;depends(vite, rollup).&#xA;&#xA;?- depends(vite, _).</textarea>
+
+    <div class="cell-buttons" b-v2ireikhkz><button type="button" class="btn btn-primary btn-small" disabled b-v2ireikhkz>Run</button>
+            <button type="button" class="btn btn-outline btn-small" disabled b-v2ireikhkz>Reset</button></div></div><p>The first answer is <code>true</code>. Press <strong>Next answer</strong>, and you see <code>true</code> again. <code>vite</code> depends on two packages, <code>esbuild</code> and <code>rollup</code>. <code>_</code> matches each of them, and Prolog gives one answer for each.</p>
+<p>Each <code>_</code> is a new variable, and Prolog doesn't show its value. The same is true for a variable whose name starts with <code>_</code>, such as <code>_Package</code>. Later chapters use such names for values that you don't need to see.</p>
+<h2 id="try-it">Try it</h2>
+<p>Use the box below.</p>
+<ol>
+<li>Add a fact that says <code>react</code> depends on <code>loose_envify</code>.</li>
+<li>Write a query that lists everything <code>react</code> depends on.</li>
+<li>Write a query that finds the packages that the dependencies of <code>my_app</code> depend on. Use a comma.</li>
+</ol>
+<div class="cell" b-v2ireikhkz><textarea aria-label="Prolog program and queries" spellcheck="false" autocomplete="off" disabled b-v2ireikhkz>depends(my_app, react).&#xA;depends(my_app, vite).&#xA;depends(react, scheduler).&#xA;depends(vite, esbuild).&#xA;depends(vite, rollup).&#xA;&#xA;% Your query goes here</textarea>
+
+    <div class="cell-buttons" b-v2ireikhkz><button type="button" class="btn btn-primary btn-small" disabled b-v2ireikhkz>Run</button>
+            <button type="button" class="btn btn-outline btn-small" disabled b-v2ireikhkz>Reset</button></div></div></article><nav class="pager" aria-label="Previous and next pages" b-744ytpox8l><a class="pager-previous" href="learn/introduction" b-744ytpox8l><span b-744ytpox8l>Previous</span>1. Introduction</a><a class="pager-next" href="learn/rules" b-744ytpox8l><span b-744ytpox8l>Next</span>3. Rules</a></nav></div></div></main>
+
+<footer class="site-footer" b-07ya0vnkc8><div class="container footer-inner" b-07ya0vnkc8><p b-07ya0vnkc8><strong b-07ya0vnkc8>C#Prolog</strong> is released under the
+            <a href="https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/LICENSE" b-07ya0vnkc8>Mozilla Public License 2.0</a>.
+            Its first versions were written by John Pool.
+        </p>
+        <p b-07ya0vnkc8>
+            The code blocks are highlighted by <a href="https://github.com/jsakamoto/Toolbelt.Blazor.Prismizor" b-07ya0vnkc8>Prismizor</a>, a C# port of Prism.js.
+            The fonts of this site are Open Sans and Space Grotesk, under the SIL Open Font License.
+        </p>
+        <p b-07ya0vnkc8><a href="https://github.com/jsakamoto/CSharpProlog" b-07ya0vnkc8>GitHub</a>
+            <a href="https://www.nuget.org/packages/CSProlog/" b-07ya0vnkc8>NuGet</a>
+            <a href="https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/RELEASE-NOTES.txt" b-07ya0vnkc8>Release notes</a></p></div></footer>
+<!-- %%-PRERENDERING-END-%% -->
+</div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">🗙</a>
+    </div>
+
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script src="brotliloader.min.js" type="module"></script>
+
+
+
+</body></html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="C#Prolog (CSProlog, CSharpProlog) is a Prolog interpreter for .NET, written in C#. Try Prolog in your browser, and read how to use it from C#." />
+    <title>C#Prolog - A Prolog interpreter for .NET</title>
+    <meta property="og:type" content="website" />
+    <!-- Crawlers need an absolute URL here. -->
+    <meta property="og:image" content="https://jsakamoto.github.io/CSharpProlog/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <base href="/CSharpProlog/" />
+    <link rel="icon" type="image/png" href="nupkg-icon.png" />
+    <link href="_framework/dotnet.f8fnrtj3xc.js" rel="preload" as="script" fetchpriority="high" crossorigin="anonymous" integrity="sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k=" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/code.css" />
+    <link rel="stylesheet" href="CSProlog.Site.styles.css" />
+    <script type="importmap">{
+  "imports": {
+    "./_framework/dotnet.js": "./_framework/dotnet.f8fnrtj3xc.js",
+    "./_framework/dotnet.native.js": "./_framework/dotnet.native.gyn70opcq7.js",
+    "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.uyfhwbfd13.js"
+  },
+  "scopes": {},
+  "integrity": {
+    "./_framework/dotnet.f8fnrtj3xc.js": "sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k=",
+    "./_framework/dotnet.js": "sha256-3yuzsbeLv5ZB2cPxlhlg8pt4/jThVuSCUMhQMXGXN+k=",
+    "./_framework/dotnet.native.gyn70opcq7.js": "sha256-CGXO5wJDgp4QyoSfSYv0JaZ1uC6L0dqruBFTPjXyxRc=",
+    "./_framework/dotnet.native.js": "sha256-CGXO5wJDgp4QyoSfSYv0JaZ1uC6L0dqruBFTPjXyxRc=",
+    "./_framework/dotnet.runtime.js": "sha256-FsddKLA9kAdfVKI0lZFago0rrc/gNe0yrVtP7+D/qN0=",
+    "./_framework/dotnet.runtime.uyfhwbfd13.js": "sha256-FsddKLA9kAdfVKI0lZFago0rrc/gNe0yrVtP7+D/qN0="
+  }
+}</script>
+    <script>
+        // This is not JS interop. It applies the saved color mode before the first paint, to avoid a flash of the wrong color.
+        (() => {
+            try {
+                const mode = localStorage.getItem("csprolog-color-mode");
+                if (mode === "light" || mode === "dark") document.documentElement.setAttribute("data-theme", mode);
+            } catch { }
+        })();
+    </script>
+</head>
+
+<body>
+    <div id="app">
+        <div class="loading" role="status">Loading...</div>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="" class="reload">Reload</a>
+        <a class="dismiss">&#x1F5D9;</a>
+    </div>
+
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script src="brotliloader.min.js" type="module"></script>
+</body>
+
+</html>
