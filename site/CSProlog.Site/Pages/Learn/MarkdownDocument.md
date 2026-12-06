@@ -5,7 +5,7 @@ $layout: CSProlog.Site.Layout.LearnLayout
 ---
 # 16. The document as a term
 
-The second goal is a converter from Markdown to HTML. It takes this text
+The second project is a converter from Markdown to HTML. It takes this text
 
 ```markdown
 # Learn Prolog

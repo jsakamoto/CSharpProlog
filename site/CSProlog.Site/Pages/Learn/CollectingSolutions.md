@@ -5,7 +5,7 @@ $layout: CSProlog.Site.Layout.LearnLayout
 ---
 # 10. Collecting solutions
 
-Until now, each answer came one by one, and you pressed **Next answer** for the next one. Often you want all the answers at once, in a list, to count them, sort them, or use them in the next step. This chapter is the last one before the first goal, the Game of Life.
+Until now, each answer came one by one, and you pressed **Next answer** for the next one. Often you want all the answers at once, in a list, to count them, sort them, or use them in the next step. This chapter is the last one before the first project, the Game of Life.
 
 ## findall
 

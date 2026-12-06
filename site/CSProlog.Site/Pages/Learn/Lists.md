@@ -5,7 +5,7 @@ $layout: CSProlog.Site.Layout.LearnLayout
 ---
 # 6. Lists
 
-A **list** holds any number of terms in order. Both goals of this tutorial use lists a lot. The Game of Life keeps the living cells in a list, and the Markdown converter reads the text as a list of characters.
+A **list** holds any number of terms in order. Both projects of this tutorial use lists a lot. The Game of Life keeps the living cells in a list, and the Markdown converter reads the text as a list of characters.
 
 ## Writing lists
 

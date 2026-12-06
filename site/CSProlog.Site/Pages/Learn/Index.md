@@ -100,7 +100,7 @@ Ready? The first step takes only a few minutes.
 9. [Negation and cut](learn/negation-and-cut)
 10. [Collecting solutions](learn/collecting-solutions)
 
-**Goal 1. The Game of Life**
+**Project 1. The Game of Life**
 
 11. [The board](learn/life-board)
 12. [The rules](learn/life-rules)
@@ -111,7 +111,7 @@ Ready? The first step takes only a few minutes.
 14. [Grammar rules](learn/dcg)
 15. [Text as characters](learn/characters)
 
-**Goal 2. Markdown to HTML**
+**Project 2. Markdown to HTML**
 
 16. [The document as a term](learn/markdown-document)
 17. [Reading blocks](learn/markdown-blocks)

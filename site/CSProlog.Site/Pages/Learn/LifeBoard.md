@@ -5,7 +5,7 @@ $layout: CSProlog.Site.Layout.LearnLayout
 ---
 # 11. The board
 
-Now you have everything you need for the first goal, **Conway's Game of Life**.
+Now you have everything you need for the first project, **Conway's Game of Life**.
 
 ## The game
 

@@ -5,7 +5,7 @@ $layout: CSProlog.Site.Layout.LearnLayout
 ---
 # 14. Grammar rules
 
-The second goal of this tutorial reads Markdown text. For that, Prolog has a special notation called **definite clause grammars**, or **DCG** for short. You write the grammar of a language, and Prolog can read sentences with it. It can also write them.
+The second project of this tutorial reads Markdown text. For that, Prolog has a special notation called **definite clause grammars**, or **DCG** for short. You write the grammar of a language, and Prolog can read sentences with it. It can also write them.
 
 ## A tiny language
 
