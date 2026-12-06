@@ -4,7 +4,7 @@
 
   <!-- NuGet package settings shared by the packages in this folder -->
   <PropertyGroup>
-    <Version>7.0.0</Version>
+    <Version>7.0.1</Version>
     <GeneratePackageOnBuild Condition=" '$(Configuration)' == 'Release' ">true</GeneratePackageOnBuild>
     <Authors>J.Sakamoto</Authors>
     <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>

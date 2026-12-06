@@ -1,3 +1,6 @@
+v.7.0.1
+- Fix: Resolved that some endless queries run with SolveAsync, such as length(L, N), N < 0, froze the UI and could not be stopped. (Issue #54)
+
 v.7.0.0
 - Feature: Rewrote C#Prolog from scratch for .NET 11, now under the Mozilla Public License 2.0. The API is not compatible with version 6 and earlier.
 - Obsolete: Removed many predicates of version 6, such as the SQL, XML, JSON, and date and time predicates. Version 7 starts with the core of ISO Prolog.
