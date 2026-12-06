@@ -187,7 +187,7 @@ word(A) --> { atom_chars(A, Cs) }, chars(Cs).
 chars([]) --> [].
 chars([C | Cs]) --> [C], chars(Cs).
 
-% ---- Try it ----
+% ---- The sample text ----
 
 sample('# Learn Prolog\n\
 \n\
