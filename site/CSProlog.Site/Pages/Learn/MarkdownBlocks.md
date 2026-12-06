@@ -203,4 +203,4 @@ Now there is only one answer. Note that the price of the cuts is the same as in 
 Use the last runnable box above, the one with the cut in `items//1`.
 
 1. Add a block for a quote, a line that starts with `> `. Give it the term `quote(Text)`. You need a new clause of `block//1`. Also make sure that `plain_line//1` doesn't take a quote line into a paragraph.
-2. Add a line `#hashtag` to the sample, with no space after the `#`, and run the box. What happens? Change the grammar so that such a line becomes a paragraph.
+2. Add a line `#hashtag` to the sample, with no space after the `#`, and run the box. The query gives `false.`, because no block can read this line, so the grammar rejects the whole document. Find out why, and change the grammar so that such a line becomes a paragraph. As a hint, a heading needs a space after the `#`. Also look at what `plain_line//1` accepts.
