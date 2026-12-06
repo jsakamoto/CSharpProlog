@@ -8,7 +8,7 @@ internal sealed class Machine : IDisposable
 {
     public const int MaxCallArity = 8;
 
-    private const int StepsBetweenClockChecks = 256;
+    private const int StepsBetweenClockChecks = 16;
 
     private static readonly IReadOnlyList<Term> noArguments = [];
     private static readonly Atom failAtom = new("fail");
@@ -64,6 +64,11 @@ internal sealed class Machine : IDisposable
         for (var steps = 1; ; steps++)
         {
             this.cancellationToken.ThrowIfCancellationRequested();
+            // Check in every kind of iteration. A loop that alternates two kinds can keep one kind off every checked step.
+            if (deadline is not null && (steps % StepsBetweenClockChecks) == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= deadline)
+            {
+                return MachineStatus.Paused;
+            }
             try
             {
                 if (this.pendingReport is { } pending)
@@ -89,10 +94,6 @@ internal sealed class Machine : IDisposable
                 if (this.goals is null)
                 {
                     return MachineStatus.Solution;
-                }
-                if (deadline is not null && (steps % StepsBetweenClockChecks) == 0 && System.Diagnostics.Stopwatch.GetTimestamp() >= deadline)
-                {
-                    return MachineStatus.Paused;
                 }
                 var goal = this.goals;
                 this.goals = goal.Next;

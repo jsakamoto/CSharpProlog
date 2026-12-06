@@ -71,6 +71,23 @@ public class SolveAsyncTest
         }
     }
 
+    // The machine must check the time also in a loop where running a goal and backtracking take turns.
+    [TestCase("length")]
+    [TestCase("between")]
+    public async Task SolveAsync_GivesControlBackInALoopThatBacktracks(string generator)
+    {
+        var n = new Var("N");
+        var generate = generator == "length" ? C("length", new Var("L"), n) : C("between", I(1), I(int.MaxValue), n);
+        using var source = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        await using var answers = new PrologEngine().SolveAsync(And(generate, C("<", n, I(0))), source.Token).GetAsyncEnumerator();
+
+        var next = answers.MoveNextAsync();
+        next.IsCompleted.IsFalse();
+
+        source.Cancel();
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await next);
+    }
+
     private static class SingleThread
     {
         public static T Run<T>(Func<Task<T>> body, TimeSpan timeout)
