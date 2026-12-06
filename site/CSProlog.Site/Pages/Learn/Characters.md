@@ -41,7 +41,7 @@ You can also write text in double quotes, such as `"hi"`. As the ISO standard sa
 ?- X = "hi".
 ```
 
-A line that starts with `:-` is a **directive**. It runs a goal while the text is read. Other Prolog systems don't agree on what double quotes mean. For example, SWI-Prolog reads them as its own string type. So this tutorial uses quoted atoms and `atom_chars/2`, which work the same everywhere.
+A line that starts with `:-` is a **directive**. It runs a goal while the text is read. The box shows the directive after `|:`. This mark means an input that is not a query. It is not a part of the directive. Other Prolog systems don't agree on what double quotes mean. For example, SWI-Prolog reads them as its own string type. So this tutorial uses quoted atoms and `atom_chars/2`, which work the same everywhere.
 
 ## Numbers and characters
 
