@@ -20,7 +20,7 @@ Prolog has an ISO standard, and C#Prolog follows it in most places. But each Pro
 | Constraint libraries, such as CLP(FD) | Generate and test, as in chapter 8 |
 | Modules | Choose names that don't clash |
 
-For example, this is `maplist/3` written as a normal predicate. You can copy it into your program.
+For example, `my_maplist/3` below does the work of `maplist/3` as a normal predicate. You can copy it into your program.
 
 ```prolog-run
 my_maplist(_, [], []).
