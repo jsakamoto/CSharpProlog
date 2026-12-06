@@ -54,6 +54,8 @@ The rules are simple.
 
 `f(X, X) = f(a, b)` fails, because `X` can't be `a` and `b` at the same time.
 
+In the last query, `tree(Left, Value, Right)` is a node of a binary tree. Prolog unifies the three pairs of arguments one by one. `L` gets `leaf`, `V` gets `5`, and `R` gets `tree(leaf, 7, leaf)`. Note that variables on both sides of `=` get values.
+
 `=` is not assignment. It works in both directions, and once a variable has a value, it keeps it. There is no way to change the value of a variable. To get a different value, Prolog backtracks and forgets the old one.
 
 ## Matching in the head
@@ -95,7 +97,7 @@ describe(point, a_point).
 ?- write_canonical(1 + 2 * 3), nl.
 ```
 
-`1 + 2 = 3` is false, because the term `+(1, 2)` is not the number `3`. `write_canonical/1` prints a term without operators, so you can see that `*` is inside `+`. `nl/0` starts a new line after it. Chapter 7 shows how to compute with these terms.
+`1 + 2 = 3` is false, because the term `+(1, 2)` is not the number `3`. `write_canonical/1` prints a term without operators, as a name followed by its arguments. The last query prints `+(1,*(2,3))`. This is the compound term `+` with two arguments, `1` and `*(2,3)`, so you can see that `*` is inside `+`. `nl/0` starts a new line after it. Chapter 7 shows how to compute with these terms.
 
 `X-Y` is another useful term. It is `-(X, Y)`, and Prolog programs often use it for a pair of values, such as `react-18` or a point `3-4`.
 
