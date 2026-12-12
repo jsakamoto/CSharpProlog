@@ -18,3 +18,21 @@ export function initialize(textarea: HTMLTextAreaElement, playground: DotNetObje
         textarea.dispatchEvent(new Event("input", { bubbles: true }));
     });
 }
+
+// replaceState adds no entry to the history of the browser, and keeps the state that the Blazor router stored.
+// Blazor's NavigationManager does not see this change, which is fine because only this component reads the fragment.
+export function replaceFragment(fragment: string): void {
+    const url = location.pathname + location.search + fragment;
+    if (url !== location.pathname + location.search + location.hash) {
+        history.replaceState(history.state, "", url);
+    }
+}
+
+export async function copyUrl(): Promise<boolean> {
+    try {
+        await navigator.clipboard.writeText(location.href);
+        return true;
+    } catch {
+        return false;
+    }
+}

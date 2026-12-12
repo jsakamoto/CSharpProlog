@@ -1,6 +1,7 @@
 @inherits InteractiveComponentBase
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <div class="playground">
     <div class="toolbar">
@@ -12,6 +13,10 @@
         <div class="toolbar-buttons">
             <button type="button" class="btn btn-outline btn-small" disabled="@(!this.CanEdit)" @onclick="this.LoadExampleAsync">Load an example</button>
             <button type="button" class="btn btn-outline btn-small" disabled="@(!this.CanEdit)" @onclick="this.ResetAsync">Reset</button>
+            @if (this.KeepInputsInUrl)
+            {
+                <button type="button" class="btn btn-outline btn-small" disabled="@(!this.IsInteractive)" @onclick="this.CopyLinkAsync">@(this.linkCopied ? "Copied" : "Copy link")</button>
+            }
         </div>
     </div>
 
@@ -46,7 +51,7 @@
     <form class="input-row" @onsubmit="this.SubmitAsync">
         <span class="prompt" aria-hidden="true">@this.Prompt</span>
         <label class="visually-hidden" for="playground-input">Prolog input</label>
-        <textarea id="playground-input" @ref="this.inputBox" @bind="this.input" @bind:event="oninput" rows="1" spellcheck="false"
+        <textarea id="playground-input" @ref="this.inputBox" @bind="this.input" @bind:event="oninput" @bind:after="this.UpdateUrlAsync" rows="1" spellcheck="false"
                   autocomplete="off" disabled="@(!this.CanEdit)" placeholder="human(socrates)."></textarea>
         <button type="submit" class="btn btn-primary" disabled="@(!this.CanEdit)">Run</button>
     </form>
@@ -87,11 +92,25 @@
     private string input = "";
     private IAsyncEnumerator<TextSolution>? answers;
     private CancellationTokenSource? queryCancellation;
+    private CancellationTokenSource? consultCancellation;
     private bool running;
     private int traceLines;
     private ElementReference inputBox;
     private IJSObjectReference? module;
     private DotNetObjectReference<Playground>? selfReference;
+
+    // The inputs sent since the last reset, kept in the URL when KeepInputsInUrl is on. The answers to ";" and "." are not kept.
+    private readonly List<string> history = [];
+    private bool linkCopied;
+    private Task step = Task.CompletedTask;
+
+    // The fragment that the URL has now, so that a change made by the user can be told from one made by this component.
+    private string fragment = "";
+    private string path = "";
+
+    // Keeps the inputs and the text in the input box in the fragment of the URL, so that the URL can be shared or bookmarked.
+    [Parameter]
+    public bool KeepInputsInUrl { get; set; }
 
     private bool CanEdit => this.IsInteractive && !this.running;
 
@@ -100,10 +119,89 @@
     // Keeps the page responsive when a query loops with the trace on.
     private const int MaxTraceLines = 1000;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         this.CreateEngine();
         this.entries.Add(new(EntryKind.Info, "Welcome to the C#Prolog playground. The database is empty."));
+        if (this.KeepInputsInUrl)
+        {
+            var uri = new Uri(this.Navigation.Uri);
+            this.path = uri.AbsolutePath;
+            this.fragment = uri.Fragment;
+            this.Navigation.LocationChanged += this.OnLocationChanged;
+            this.step = this.LoadInputsFromUrlAsync(uri.Fragment);
+            await this.step;
+        }
+    }
+
+    // Pasting another URL of this page in the address bar, or going back, changes only the fragment, so the page is not loaded again.
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        var uri = new Uri(e.Location);
+        if (uri.AbsolutePath == this.path && uri.Fragment != this.fragment)
+        {
+            _ = this.InvokeAsync(() => this.ReloadFromUrlAsync(uri.Fragment));
+        }
+    }
+
+    private async Task ReloadFromUrlAsync(string newFragment)
+    {
+        this.fragment = newFragment;
+        this.Stop();
+        await this.step;
+        await this.EndQueryAsync();
+        this.CreateEngine();
+        this.history.Clear();
+        this.input = "";
+        this.Add(EntryKind.Info, "The URL changed, so the database was reset for its inputs.");
+        this.step = this.LoadInputsFromUrlAsync(newFragment);
+        await this.step;
+        this.StateHasChanged();
+        await this.UpdateUrlAsync();
+    }
+
+    // Clauses from the URL are added again, but queries are not run, because one of them could run for ever.
+    private async Task LoadInputsFromUrlAsync(string urlFragment)
+    {
+        if (urlFragment.Length == 0)
+        {
+            return;
+        }
+        if (!PlaygroundLink.TryDecode(urlFragment, out var inputs, out var draft))
+        {
+            this.Add(EntryKind.Error, "The playground could not read the inputs in this URL.");
+            return;
+        }
+        // A query sent last goes back to the input box, so that it can be run with one key.
+        if (draft.Length == 0 && inputs is [.., var last] && this.session.Classify(last).IsQuery)
+        {
+            inputs.RemoveAt(inputs.Count - 1);
+            draft = last;
+        }
+        // The history and the input box are set first, so that the URL keeps all the inputs even if Stop ends the loading.
+        this.history.AddRange(inputs);
+        this.input = draft;
+        var queries = 0;
+        foreach (var text in inputs)
+        {
+            var classified = this.session.Classify(text);
+            this.Add(EntryKind.Input, Echo(text, classified));
+            if (classified.IsQuery)
+            {
+                queries++;
+            }
+            else if (!await this.ConsultTextAsync(classified.Text))
+            {
+                this.Add(EntryKind.Info, "Loading the inputs in the URL was stopped.");
+                return;
+            }
+        }
+        if (inputs.Count > 0)
+        {
+            this.Add(EntryKind.Info, queries == 0
+                ? "The inputs in the URL were loaded."
+                : "The inputs in the URL were loaded. Their queries were not run.");
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -116,10 +214,11 @@
             }
             catch (JSException)
             {
-                // Without the module, the Run button still works. Only the Enter key shortcut is lost.
+                // Without the module, the Run button still works. Only the Enter key shortcut and the URL updates are lost.
                 return;
             }
             await this.InitializeModuleAsync();
+            await this.UpdateUrlAsync();
         }
     }
 
@@ -142,27 +241,50 @@
         if (this.answers is not null && text.Trim() is ";" or ".")
         {
             this.input = "";
+            await this.UpdateUrlAsync();
             await (text.Trim() is ";" ? this.NextAnswerAsync() : this.EndQueryAsync());
             return;
         }
         await this.EndQueryAsync();
         this.input = "";
         var classified = this.session.Classify(text);
-        var echo = text.Trim();
-        this.Add(EntryKind.Input, echo.StartsWith("?-", StringComparison.Ordinal) ? echo : $"{(classified.IsQuery ? "?-" : "|:")} {echo}");
+        this.Add(EntryKind.Input, Echo(text, classified));
+        this.history.Add(text.Trim());
+        await this.UpdateUrlAsync();
         if (classified.IsQuery)
         {
             await this.StartQueryAsync(classified.Text);
         }
         else
         {
-            this.Consult(classified.Text);
+            this.step = this.ConsultTextAsync(classified.Text);
+            await this.step;
         }
     }
 
-    private void Consult(string text)
+    private static string Echo(string text, SessionInput classified)
     {
-        var result = this.session.Consult(text);
+        var echo = text.Trim();
+        return echo.StartsWith("?-", StringComparison.Ordinal) ? echo : $"{(classified.IsQuery ? "?-" : "|:")} {echo}";
+    }
+
+    // Returns false when Stop stopped a directive. A directive can run for ever, so the page shows Stop while it runs.
+    private async Task<bool> ConsultTextAsync(string text)
+    {
+        using var cancellation = new CancellationTokenSource();
+        this.consultCancellation = cancellation;
+        this.running = true;
+        this.StateHasChanged();
+        ConsultResult result;
+        try
+        {
+            result = await this.session.ConsultAsync(text, cancellation.Token);
+        }
+        finally
+        {
+            this.consultCancellation = null;
+            this.running = false;
+        }
         this.FlushOutput();
         foreach (var message in result.Messages)
         {
@@ -172,10 +294,15 @@
         {
             this.Add(EntryKind.Error, this.session.FormatError(result.Error));
         }
+        else if (result.IsCanceled)
+        {
+            this.Add(EntryKind.Info, "% Execution aborted");
+        }
         else if (result.Messages.Count == 0)
         {
             this.Add(EntryKind.Message, "true.");
         }
+        return !result.IsCanceled;
     }
 
     private async Task StartQueryAsync(string query)
@@ -202,7 +329,14 @@
         await this.MoveToNextAnswerAsync();
     }
 
-    private async Task MoveToNextAnswerAsync()
+    // Kept so that a change of the URL can wait for a running query to stop.
+    private Task MoveToNextAnswerAsync()
+    {
+        this.step = this.MoveToNextAnswerCoreAsync();
+        return this.step;
+    }
+
+    private async Task MoveToNextAnswerCoreAsync()
     {
         if (this.answers is null)
         {
@@ -287,22 +421,69 @@
         this.entries.Add(new(EntryKind.Trace, "") { Lines = [line] });
     }
 
-    private void Stop() => this.queryCancellation?.Cancel();
+    private void Stop()
+    {
+        this.queryCancellation?.Cancel();
+        this.consultCancellation?.Cancel();
+    }
 
     private async Task ResetAsync()
     {
         await this.CloseQueryAsync();
         this.CreateEngine();
+        this.history.Clear();
         this.Add(EntryKind.Info, "The database was reset.");
+        await this.UpdateUrlAsync();
     }
 
     private async Task LoadExampleAsync()
     {
         await this.EndQueryAsync();
         this.Add(EntryKind.Input, "|: " + Example.Replace("\n", "\n   ", StringComparison.Ordinal));
-        this.Consult(Example);
+        await this.ConsultTextAsync(Example);
+        this.history.Add(Example);
         this.input = "?- grandparent(tom, Who).";
+        await this.UpdateUrlAsync();
         await this.inputBox.FocusAsync();
+    }
+
+    private async Task UpdateUrlAsync()
+    {
+        if (!this.KeepInputsInUrl || this.module is null)
+        {
+            return;
+        }
+        this.fragment = PlaygroundLink.Encode(this.history, this.input);
+        try
+        {
+            await this.module.InvokeVoidAsync("replaceFragment", this.fragment);
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private async Task CopyLinkAsync()
+    {
+        if (this.module is null)
+        {
+            return;
+        }
+        await this.UpdateUrlAsync();
+        try
+        {
+            this.linkCopied = await this.module.InvokeAsync<bool>("copyUrl");
+        }
+        catch (JSException)
+        {
+            return;
+        }
+        if (this.linkCopied)
+        {
+            this.StateHasChanged();
+            await Task.Delay(2000);
+            this.linkCopied = false;
+        }
     }
 
     private async Task InitializeModuleAsync()
@@ -348,7 +529,8 @@
 
     public async ValueTask DisposeAsync()
     {
-        this.queryCancellation?.Cancel();
+        this.Navigation.LocationChanged -= this.OnLocationChanged;
+        this.Stop();
         await this.CloseQueryAsync();
         if (this.module is not null)
         {
