@@ -87,4 +87,18 @@ public class TermConstructionTest
         copy.Arguments[0].IsNotSameReferenceAs(copy.Arguments[1]);
         engine.Solve(And(C("=", x, A("a")), C("copy_term", C("f", x), c))).Single()[c].Is(C("f", A("a")));
     }
+
+    [Test]
+    public void TermVariables()
+    {
+        var engine = new PrologEngine();
+        var (x, y, z, l) = (new Var("X"), new Var("Y"), new Var("Z"), new Var("L"));
+        var list = engine.Solve(C("term_variables", C("f", y, C("g", x, y), Term.CreateList(z, x)), l)).Single()[l];
+        list.Is(Term.CreateList(y, x, z));
+        engine.Solve(C("term_variables", A("a"), l)).Single()[l].Is(Term.CreateList());
+        engine.Solve(And(C("=", x, C("h", y)), C("term_variables", C("f", x, y), l))).Single()[l].Is(Term.CreateList(y));
+        engine.Solve(C("term_variables", C("f", x), Term.CreateList(A("a")))).Count().Is(1);
+        engine.Solve(C("term_variables", C("f", x), Term.CreateList())).Count().Is(0);
+        Error(C("term_variables", x, A("a"))).IsError(C("type_error", A("list"), A("a")));
+    }
 }

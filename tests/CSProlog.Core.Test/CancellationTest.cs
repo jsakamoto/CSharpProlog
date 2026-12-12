@@ -23,6 +23,14 @@ public class CancellationTest
     }
 
     [Test]
+    public void RepeatFailLoop_IsStopped()
+    {
+        var engine = new PrologEngine();
+        using var source = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
+        Assert.Throws<OperationCanceledException>(() => engine.Solve(And(A("repeat"), A("fail")), source.Token).ToList());
+    }
+
+    [Test]
     public void PredicateContext_HasTheToken()
     {
         var engine = new PrologEngine();

@@ -15,6 +15,7 @@ internal static class CoreBuiltins
         engine.DefineControlConstruct(";", 2);
         engine.DefineControlConstruct("->", 2);
         engine.DefineControlConstruct("\\+", 1);
+        engine.DefineControlConstruct("not", 1);
         engine.DefineControlConstruct("catch", 3);
         engine.DefineControlConstruct("once", 1);
         engine.DefineControlConstruct("ignore", 1);
@@ -31,6 +32,7 @@ internal static class CoreBuiltins
         engine.DefineDeterministicPredicate("unify_with_occurs_check", 2, static (context, arguments) => context.UnifyWithOccursCheck(arguments[0], arguments[1]));
         engine.DefineDeterministicPredicate("throw", 1, Throw);
         engine.DefineNondeterministicPredicate("between", 3, Between);
+        engine.DefineNondeterministicPredicate("repeat", 0, Repeat);
         Arithmetic.Register(engine);
         TermBuiltins.Register(engine);
         AllSolutions.Register(engine);
@@ -45,6 +47,14 @@ internal static class CoreBuiltins
     {
         var ball = context.ResolveDeep(arguments[0]);
         throw ball is Var ? PrologErrors.InstantiationError() : new PrologException(ball);
+    }
+
+    private static IEnumerable<bool> Repeat(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        while (true)
+        {
+            yield return true;
+        }
     }
 
     private static IEnumerable<bool> Between(PredicateContext context, IReadOnlyList<Term> arguments)

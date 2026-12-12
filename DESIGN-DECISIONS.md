@@ -358,6 +358,14 @@ These were decided by Claude while implementing, without stopping to ask.
 - **Writing operator atoms.** An atom that is an operator gets parentheses when it is an operand of an infix or postfix operator, such as `(-)+a`, as in SWI-Prolog.
 - **Ctrl+C while the CLI waits for a key.** After an answer and at a traced port, the CLI waits for a key without blocking, so Ctrl+C stops the query at once.
 
+### More builtin predicates for control, terms, and the database (2026-12-12)
+
+The user chose to add `repeat/0` (issue #56) together with `not/1`, `retractall/1`, `ground/1`, and `term_variables/2`. These details were decided by Claude while implementing.
+
+- **`not/1` is a control construct**, run by the machine in the same way as `\+/1`, so it cannot be redefined. ISO Prolog does not have `not/1`, but SWI-Prolog also treats it as a system predicate. DCG rules do not treat `not` specially, as in SWI-Prolog.
+- **`retractall/1` on an unknown predicate makes it dynamic**, as ISO Prolog and SWI-Prolog do, so a later call fails instead of throwing `existence_error`. On a builtin or library predicate it throws `permission_error`, as `retract/1` does.
+- **`ground/1` and `term_variables/2` on a cyclic term** throw `type_error(acyclic_term, X)`, as copying and resolving do. SWI-Prolog accepts cyclic terms here.
+
 ### The library packages declare trimming and Native AOT compatibility (2026-12-05)
 
 `CSProlog.Core` and `CSProlog.Syntax` set `IsAotCompatible`. So the trimmer can trim them, for example when a Blazor WebAssembly app is published, and the build warns about code that does not work with trimming or Native AOT.

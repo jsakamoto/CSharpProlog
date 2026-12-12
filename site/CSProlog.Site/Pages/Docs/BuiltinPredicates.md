@@ -12,10 +12,11 @@ The predicates below behave as in ISO Prolog, unless the notes say something els
 | Predicates | Notes |
 | --- | --- |
 | `,/2`, `;/2`, `->/2`, `!/0` | Conjunction, disjunction, if-then-else, and cut. |
-| `\+/1` | Negation as failure. |
+| `\+/1`, `not/1` | Negation as failure. `not/1` is the same as `\+/1`. |
 | `call/1` to `call/8` | Calls a goal, adding the extra arguments to it. A cut inside it stays inside it. |
 | `once/1`, `ignore/1`, `forall/2` | |
 | `true/0`, `fail/0`, `false/0` | |
+| `repeat/0` | Succeeds again each time it is backtracked into. Use a cut to leave the loop. |
 | `catch/3`, `throw/1` | |
 
 ## All solutions
@@ -36,7 +37,7 @@ The predicates below behave as in ISO Prolog, unless the notes say something els
 
 ## Type checks
 
-`var/1`, `nonvar/1`, `atom/1`, `integer/1`, `float/1`, `number/1`, `atomic/1`, `compound/1`, `callable/1`, `is_list/1`.
+`var/1`, `nonvar/1`, `atom/1`, `integer/1`, `float/1`, `number/1`, `atomic/1`, `compound/1`, `callable/1`, `is_list/1`, `ground/1`.
 
 ## Arithmetic
 
@@ -65,7 +66,7 @@ An integer and a float are compared by their exact values, so `1 =:= 1.0` is tru
 
 ## Terms
 
-`functor/3`, `arg/3`, `=../2`, `copy_term/2`.
+`functor/3`, `arg/3`, `=../2`, `copy_term/2`, `term_variables/2`.
 
 ## Database
 
@@ -73,6 +74,7 @@ An integer and a float are compared by their exact values, so `1 =:= 1.0` is tru
 | --- | --- |
 | `assertz/1`, `assert/1`, `asserta/1` | |
 | `retract/1` | |
+| `retractall/1` | Removes every clause whose head unifies with the argument. On an unknown predicate, it makes the predicate dynamic, as `dynamic/1` does. |
 | `abolish/1` | |
 | `clause/2` | |
 | `current_predicate/1` | |

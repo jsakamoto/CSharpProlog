@@ -229,7 +229,7 @@ internal sealed class Machine : IDisposable
             case Compound { ArgumentSpan.Length: 2 } compound when compound.Name == "->":
                 this.StepIfThenElse(compound.ArgumentSpan[0], compound.ArgumentSpan[1], null, cutBarrier);
                 return true;
-            case Compound { ArgumentSpan.Length: 1 } compound when compound.Name == "\\+":
+            case Compound { ArgumentSpan.Length: 1 } compound when compound.Name is "\\+" or "not":
                 this.StepNegation(compound.ArgumentSpan[0]);
                 return true;
             case Compound { ArgumentSpan.Length: 1 } compound when compound.Name == "once":

@@ -36,6 +36,18 @@ public class TypeAndCompareTest
     }
 
     [Test]
+    public void Ground()
+    {
+        var x = new Var("X");
+        Count(C("ground", A("a"))).Is(1);
+        Count(C("ground", C("f", A("a"), Term.CreateList(I(1), I(2))))).Is(1);
+        Count(C("ground", x)).Is(0);
+        Count(C("ground", C("f", A("a"), C("g", x)))).Is(0);
+        Count(C("ground", Term.CreateList(I(1), x))).Is(0);
+        Count(And(C("=", x, I(1)), C("ground", C("f", x)))).Is(1);
+    }
+
+    [Test]
     public void OnceIgnoreForall()
     {
         var engine = new PrologEngine();

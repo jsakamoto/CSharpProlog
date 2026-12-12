@@ -11,6 +11,7 @@ internal static class DatabaseBuiltins
         engine.DefineDeterministicPredicate("assert", 1, static (context, arguments) => Assert(context, arguments[0], atEnd: true));
         engine.DefineDeterministicPredicate("asserta", 1, static (context, arguments) => Assert(context, arguments[0], atEnd: false));
         engine.DefineNondeterministicPredicate("retract", 1, Retract);
+        engine.DefineDeterministicPredicate("retractall", 1, RetractAll);
         engine.DefineDeterministicPredicate("abolish", 1, Abolish);
         engine.DefineNondeterministicPredicate("clause", 2, Clause);
         engine.DefineNondeterministicPredicate("current_predicate", 1, CurrentPredicate);
@@ -46,6 +47,38 @@ internal static class DatabaseBuiltins
             }
             yield return matched;
         }
+    }
+
+    private static bool RetractAll(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var head = context.Resolve(arguments[0]);
+        if (head is Var)
+        {
+            throw PrologErrors.InstantiationError();
+        }
+        if (head is not (Atom or Compound))
+        {
+            throw PrologErrors.TypeError("callable", head);
+        }
+        var indicator = PredicateIndicator.Of(head);
+        if (!context.Engine.TryGetPredicate(indicator, out var entry))
+        {
+            // As in ISO Prolog, an unknown predicate becomes dynamic, so that a later call fails instead of throwing.
+            context.Engine.DeclareDynamic(indicator);
+            return true;
+        }
+        if (entry is not UserPredicate predicate)
+        {
+            throw PrologErrors.PermissionError("modify", "static_procedure", indicator.ToTerm());
+        }
+        foreach (var clause in predicate.Clauses)
+        {
+            if (context.IsUnifiable(head, clause.Rename().Head))
+            {
+                predicate.Clauses = predicate.Clauses.Remove(clause, ReferenceEqualityComparer.Instance);
+            }
+        }
+        return true;
     }
 
     private static bool Abolish(PredicateContext context, IReadOnlyList<Term> arguments)

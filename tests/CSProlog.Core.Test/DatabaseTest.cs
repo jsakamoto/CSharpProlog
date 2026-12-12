@@ -107,6 +107,47 @@ public class DatabaseTest
     }
 
     [Test]
+    public void RetractAll_RemovesClausesWhoseHeadMatches()
+    {
+        var engine = new PrologEngine();
+        var x = new Var("X");
+        engine.AddClause(C("q", I(1), A("a")));
+        engine.AddClause(Rule(C("q", I(2), A("b")), A("true")));
+        engine.AddClause(C("q", I(3), A("a")));
+        engine.Solve(C("retractall", C("q", x, A("a")))).Count().Is(1);
+        engine.Solve(C("q", x, new Var("Y"))).Select(s => s[x]).Is(I(2));
+        engine.Solve(C("retractall", C("q", new Var("_"), new Var("_")))).Count().Is(1);
+        engine.Solve(C("q", x, new Var("Y"))).Count().Is(0);
+    }
+
+    [Test]
+    public void RetractAll_DoesNotBindTheArgument()
+    {
+        var engine = CreateEngineWithNumbers();
+        var x = new Var("X");
+        engine.Solve(C("retractall", C("p", x))).Single()[x].IsInstanceOf<Var>();
+        engine.Solve(C("retractall", C("p", I(9)))).Count().Is(1);
+    }
+
+    [Test]
+    public void RetractAll_MakesAnUnknownPredicateDynamic()
+    {
+        var engine = new PrologEngine();
+        engine.Solve(C("retractall", C("unknown", I(1)))).Count().Is(1);
+        engine.Solve(C("unknown", new Var("X"))).Count().Is(0);
+    }
+
+    [Test]
+    public void RetractAll_Errors()
+    {
+        var engine = new PrologEngine();
+        Assert.Throws<PrologException>(() => engine.Solve(C("retractall", new Var("X"))).ToList()).IsError(A("instantiation_error"));
+        Assert.Throws<PrologException>(() => engine.Solve(C("retractall", I(1))).ToList()).IsError(C("type_error", A("callable"), I(1)));
+        Assert.Throws<PrologException>(() => engine.Solve(C("retractall", A("true"))).ToList())
+            .IsError(C("permission_error", A("modify"), A("static_procedure"), C("/", A("true"), I(0))));
+    }
+
+    [Test]
     public void Abolish()
     {
         var engine = CreateEngineWithNumbers();

@@ -114,6 +114,45 @@ public class ControlTest
     }
 
     [Test]
+    public void Not_IsNegation()
+    {
+        var engine = CreateEngineWithNumbers();
+        var x = new Var("X");
+        engine.Solve(C("not", A("fail"))).Count().Is(1);
+        engine.Solve(C("not", A("true"))).Count().Is(0);
+        engine.Solve(C("not", C("num", I(4)))).Count().Is(1);
+        engine.Solve(C("not", C("=", x, I(1)))).Count().Is(0);
+        engine.Solve(C("not", C("not", C("=", x, I(1))))).Single()[x].IsInstanceOf<Var>();
+    }
+
+    [Test]
+    public void Not_CutInsideIsLocal()
+    {
+        var engine = CreateEngineWithNumbers();
+        var x = new Var("X");
+        engine.Solve(And(C("num", x), C("not", And(A("!"), A("fail"))))).Select(s => s[x]).Is(I(1), I(2), I(3));
+    }
+
+    [Test]
+    public void Repeat_SucceedsOnEveryRedo()
+    {
+        var engine = new PrologEngine();
+        engine.Solve(A("repeat")).Take(5).Count().Is(5);
+    }
+
+    [Test]
+    public void Repeat_LoopEndsWithACut()
+    {
+        var engine = new PrologEngine();
+        var (n, m, l) = (new Var("N"), new Var("M"), new Var("L"));
+        engine.AddClause(C("counter", I(0)));
+        // repeat, retract(counter(N)), M is N + 1, assertz(counter(M)), M >= 3, !
+        var loop = And(A("repeat"), And(C("retract", C("counter", n)), And(C("is", m, C("+", n, I(1))), And(C("assertz", C("counter", m)), And(C(">=", m, I(3)), A("!"))))));
+        engine.Solve(loop).Single()[m].Is(I(3));
+        engine.Solve(C("findall", n, C("counter", n), l)).Single()[l].Is(Term.CreateList(I(3)));
+    }
+
+    [Test]
     public void Call_AddsArguments()
     {
         var engine = CreateEngineWithNumbers();
@@ -146,7 +185,7 @@ public class ControlTest
     public void ControlConstructs_CannotBeRedefined()
     {
         var engine = new PrologEngine();
-        foreach (var head in new[] { C(";", A("a"), A("b")), C("->", A("a"), A("b")), C("\\+", A("a")), C("call", A("a")), C("catch", A("a"), A("b"), A("c")) })
+        foreach (var head in new[] { C(";", A("a"), A("b")), C("->", A("a"), A("b")), C("\\+", A("a")), C("not", A("a")), C("call", A("a")), C("catch", A("a"), A("b"), A("c")) })
         {
             Assert.Throws<PrologException>(() => engine.AddClause(head))
                 .IsError(C("permission_error", A("modify"), A("static_procedure"), C("/", A(head.Name), I(head.Arguments.Count))));

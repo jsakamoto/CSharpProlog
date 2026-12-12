@@ -19,6 +19,7 @@ internal static class TermBuiltins
         DefineTypeCheck(engine, "compound", static term => term is Compound);
         DefineTypeCheck(engine, "callable", static term => term is Atom or Compound);
         engine.DefineDeterministicPredicate("is_list", 1, static (context, arguments) => ListShape.IsProperList(context, arguments[0]));
+        engine.DefineDeterministicPredicate("ground", 1, static (context, arguments) => !TermWalker.ContainsVariable(context.ResolveDeep(arguments[0])));
 
         engine.DefineDeterministicPredicate("==", 2, static (context, arguments) => context.Compare(arguments[0], arguments[1]) == 0);
         engine.DefineDeterministicPredicate("\\==", 2, static (context, arguments) => context.Compare(arguments[0], arguments[1]) != 0);
@@ -33,6 +34,14 @@ internal static class TermBuiltins
         engine.DefineDeterministicPredicate("arg", 3, Arg);
         engine.DefineDeterministicPredicate("=..", 2, Univ);
         engine.DefineDeterministicPredicate("copy_term", 2, static (context, arguments) => context.Unify(context.CopyResolved(arguments[0]), arguments[1]));
+        engine.DefineDeterministicPredicate("term_variables", 2, TermVariables);
+    }
+
+    private static bool TermVariables(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        ListShape.RequireListOrPartialList(context, arguments[1]);
+        var variables = TermWalker.CollectVariables(context.ResolveDeep(arguments[0]));
+        return context.Unify(arguments[1], ListShape.Build(variables));
     }
 
     private static void DefineTypeCheck(PrologEngine engine, string name, Func<Term, bool> check)
