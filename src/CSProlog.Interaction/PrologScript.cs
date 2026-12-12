@@ -123,10 +123,10 @@ public static class PrologScript
                 {
                     if (!classified.IsQuery)
                     {
-                        var result = session.Consult(classified.Text);
+                        var result = await session.ConsultAsync(classified.Text, cancellationToken);
                         // A directive is always echoed, so that the reader can tell what its lines come from.
                         if (!input.StartsWith(":-", StringComparison.Ordinal)
-                            && result is { Error: null, AddedCount: > 0, RemovedCount: 0 }
+                            && result is { Error: null, IsCanceled: false, AddedCount: > 0, RemovedCount: 0 }
                             && output.GetStringBuilder().Length == 0)
                         {
                             added += result.AddedCount;
@@ -143,6 +143,7 @@ public static class PrologScript
                         {
                             report(ScriptEntryKind.Error, session.FormatError(result.Error));
                         }
+                        cancellationToken.ThrowIfCancellationRequested();
                         continue;
                     }
                     FlushAdded();

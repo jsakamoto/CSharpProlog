@@ -94,6 +94,31 @@ public class ConsultErrorTest
         result.Messages.Is("Added 1 clause to p/1.");
         result.Error.IsInstanceOf<PrologSyntaxException>().Line.Is(2);
     }
+
+    [Test]
+    public async Task ConsultAsync_DescribesAddedClausesAndErrors()
+    {
+        var session = new PrologSession(new PrologEngine());
+        var result = await session.ConsultAsync("p(1).\n:- assertz(p(2)).\n:- fail.");
+        result.Messages.Is("Added 2 clauses to p/1.");
+        result.Error.IsInstanceOf<PrologException>().ErrorTerm.IsInstanceOf<Compound>().Name.Is("directive_failed");
+        result.IsCanceled.IsFalse();
+    }
+
+    [Test]
+    public async Task ConsultAsync_Cancelled_KeepsMessagesOfClausesReadBefore()
+    {
+        var session = new PrologSession(new PrologEngine());
+        using var cancellation = new CancellationTokenSource();
+        var consulting = session.ConsultAsync("p(1).\n:- repeat, fail.\np(2).", cancellation.Token);
+        consulting.IsCompleted.IsFalse();
+
+        cancellation.Cancel();
+        var result = await consulting;
+        result.IsCanceled.IsTrue();
+        result.Error.IsNull();
+        result.Messages.Is("Added 1 clause to p/1.");
+    }
 }
 
 public class FormatErrorTest

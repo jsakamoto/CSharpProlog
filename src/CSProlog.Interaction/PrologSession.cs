@@ -41,6 +41,11 @@ public sealed record ConsultResult(IReadOnlyList<string> Messages, PrologExcepti
     /// Gets the number of clauses that were removed.
     /// </summary>
     public int RemovedCount { get; init; }
+
+    /// <summary>
+    /// Gets whether a cancellation token stopped consulting.
+    /// </summary>
+    public bool IsCanceled { get; init; }
 }
 
 /// <summary>
@@ -104,6 +109,33 @@ public sealed class PrologSession
         }
         var messages = this.Describe(before, this.GetClauses(), out var added, out var removed);
         return new(messages, error) { AddedCount = added, RemovedCount = removed };
+    }
+
+    /// <summary>
+    /// Consults the text as <see cref="Consult(string)"/> does, but runs the directives without blocking the caller.
+    /// When the token stops a directive, the result tells so by <see cref="ConsultResult.IsCanceled"/>, with the messages about the clauses added before it.
+    /// </summary>
+    /// <param name="text">The Prolog text to consult.</param>
+    /// <param name="cancellationToken">A token to stop a directive.</param>
+    public async Task<ConsultResult> ConsultAsync(string text, CancellationToken cancellationToken = default)
+    {
+        var before = this.GetClauses();
+        PrologException? error = null;
+        var canceled = false;
+        try
+        {
+            await this.Engine.ConsultAsync(text, cancellationToken);
+        }
+        catch (PrologException exception)
+        {
+            error = exception;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            canceled = true;
+        }
+        var messages = this.Describe(before, this.GetClauses(), out var added, out var removed);
+        return new(messages, error) { AddedCount = added, RemovedCount = removed, IsCanceled = canceled };
     }
 
     /// <summary>

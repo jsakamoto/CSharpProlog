@@ -98,4 +98,49 @@ public class ConsultTest
         error.Name.Is("error");
         error.Arguments[0].Is(new Compound("representation_error", new Atom("dcg_pushback")));
     }
+
+    [Test]
+    public async Task ConsultAsync_AddsClausesAndRunsDirectivesInOrder()
+    {
+        var engine = new PrologEngine();
+        await engine.ConsultAsync("""
+            :- initialization(assertz(done(yes))).
+            :- op(700, xfx, likes).
+            john likes mary.
+            :- assertz(counter(1)).
+            """);
+        engine.Solve("john likes Who.").Single()["Who"].Is(new Atom("mary"));
+        engine.Solve("counter(X).").Single()["X"].Is(new Integer(1));
+        engine.Solve("done(X).").Single()["X"].Is(new Atom("yes"));
+    }
+
+    [Test]
+    public async Task ConsultAsync_FailingDirective_Throws()
+    {
+        var engine = new PrologEngine();
+        var exception = await Assert.ThrowsAsync<PrologException>(() => engine.ConsultAsync("p(1).\n:- fail.\np(2)."))!;
+        exception!.ErrorTerm.IsInstanceOf<Compound>().Name.Is("directive_failed");
+        engine.Solve("p(X).").Select(s => s["X"].ToString()).Is("1");
+    }
+
+    [Test]
+    public void ConsultAsync_Null_ThrowsImmediately()
+    {
+        var engine = new PrologEngine();
+        Assert.Throws<ArgumentNullException>(() => engine.ConsultAsync(null!));
+    }
+
+    // An endless directive gives control back, as SolveAsync does, so that the caller can cancel it.
+    [Test]
+    public async Task ConsultAsync_EndlessDirective_CanBeCancelled()
+    {
+        var engine = new PrologEngine();
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        var consulting = engine.ConsultAsync("p(1).\n:- repeat, fail.\np(2).", cancellation.Token);
+        consulting.IsCompleted.IsFalse();
+
+        cancellation.Cancel();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => consulting);
+        engine.Solve("p(X).").Select(s => s["X"].ToString()).Is("1");
+    }
 }

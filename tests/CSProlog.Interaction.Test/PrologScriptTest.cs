@@ -82,6 +82,20 @@ public class PrologScriptTest
     }
 
     [Test]
+    public async Task Run_StopsWhenCancelledInAnEndlessDirective()
+    {
+        var session = new PrologSession(new PrologEngine()) { InputMode = InputMode.Consult };
+        using var cancellation = new CancellationTokenSource();
+        var lines = new List<string>();
+        var running = PrologScript.RunAsync(session, "p(1).\n:- repeat, fail.\n?- true.", new StringWriter(), (kind, line) => lines.Add($"{kind}: {line}"), _ => Task.FromResult(true), cancellation.Token);
+        running.IsCompleted.IsFalse();
+
+        cancellation.Cancel();
+        await running;
+        lines.Is("Message: Added 1 clause.", "Input: |: :- repeat, fail.", "Info: % Execution aborted");
+    }
+
+    [Test]
     public async Task Run_StopsWhenCancelledWhileWaitingForTheChoice()
     {
         var session = new PrologSession(new PrologEngine()) { InputMode = InputMode.Consult };

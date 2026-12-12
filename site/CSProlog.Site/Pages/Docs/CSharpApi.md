@@ -102,6 +102,8 @@ await foreach (var solution in engine.SolveAsync(query, cancellationToken))
 }
 ```
 
+Directives in Prolog text are goals too. To consult text without blocking the UI, use `ConsultAsync` of the `CSProlog.Syntax` package. See [Prolog text](docs/prolog-text).
+
 ## The occurs check
 
 By default, unification has no occurs check, as in most Prolog systems. So `X = f(X)` makes a cyclic term. Turn on the occurs check to prevent cyclic terms. It costs some speed.

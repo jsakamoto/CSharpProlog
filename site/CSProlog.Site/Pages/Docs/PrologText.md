@@ -24,6 +24,7 @@ engine.Consult("""
 - `:- initialization(Goal).` runs the goal after the whole text is read.
 - DCG rules, written with `-->`, are turned into ordinary clauses. Use them with `phrase/2` and `phrase/3`.
 - Each call of `Consult` adds more clauses. Consulting the same text twice adds the clauses twice.
+- `ConsultAsync` does the same, but runs the directives without blocking the UI, as `SolveAsync` runs a query. A `CancellationToken` can stop a directive that never ends, such as `:- repeat, fail.`, and the clauses read before it stay added.
 
 ## Queries written as text
 

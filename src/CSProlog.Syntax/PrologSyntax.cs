@@ -16,6 +16,45 @@ public static class PrologSyntax
     {
         ArgumentNullException.ThrowIfNull(engine);
         ArgumentNullException.ThrowIfNull(text);
+        foreach (var goal in AddClauses(engine, text))
+        {
+            if (!engine.Solve(goal).Any())
+            {
+                throw DirectiveFailed(goal);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reads the clauses and directives in the Prolog text, and adds the clauses to the database.
+    /// The directives run as <see cref="SolveAsync(PrologEngine, string, CancellationToken)"/> runs a query, giving control back to the caller from time to time.
+    /// </summary>
+    /// <param name="engine">The engine.</param>
+    /// <param name="text">The Prolog text.</param>
+    /// <param name="cancellationToken">A token to stop a directive. The clauses read before it stay added.</param>
+    public static Task ConsultAsync(this PrologEngine engine, string text, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        ArgumentNullException.ThrowIfNull(text);
+        return ConsultAsyncCore(engine, text, cancellationToken);
+    }
+
+    private static async Task ConsultAsyncCore(PrologEngine engine, string text, CancellationToken cancellationToken)
+    {
+        foreach (var goal in AddClauses(engine, text))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await using var solutions = engine.SolveAsync(goal, cancellationToken).GetAsyncEnumerator(cancellationToken);
+            if (!await solutions.MoveNextAsync())
+            {
+                throw DirectiveFailed(goal);
+            }
+        }
+    }
+
+    // Adds the clauses, and yields the goal of each directive. The caller runs it before the rest is read, because it can change the operators.
+    private static IEnumerable<Term> AddClauses(PrologEngine engine, string text)
+    {
         var state = SyntaxState.Of(engine);
         var reader = new PrologReader(text, state);
         var initializations = new List<Term>();
@@ -30,7 +69,7 @@ public static class PrologSyntax
                     }
                     else
                     {
-                        RunDirective(engine, directive.ArgumentSpan[0]);
+                        yield return directive.ArgumentSpan[0];
                     }
                     break;
                 case Compound { Name: "-->", ArgumentSpan.Length: 2 } rule:
@@ -43,9 +82,11 @@ public static class PrologSyntax
         }
         foreach (var goal in initializations)
         {
-            RunDirective(engine, goal);
+            yield return goal;
         }
     }
+
+    private static PrologException DirectiveFailed(Term goal) => new(new Compound("directive_failed", goal));
 
     /// <summary>
     /// Runs a query written as Prolog text, such as <c>mortal(Who).</c>, and returns its solutions one by one.
@@ -109,14 +150,6 @@ public static class PrologSyntax
         await foreach (var solution in engine.SolveAsync(read.Term, cancellationToken))
         {
             yield return new TextSolution(state.Operators, read.Variables, solution);
-        }
-    }
-
-    private static void RunDirective(PrologEngine engine, Term goal)
-    {
-        if (!engine.Solve(goal).Any())
-        {
-            throw new PrologException(new Compound("directive_failed", goal));
         }
     }
 }
