@@ -9,7 +9,7 @@ public class CliTest
     {
         var (exitCode, output) = await CliRunner.RunAsync("", "--version");
         exitCode.Is(0);
-        output.Trim().Is("7.0.1");
+        output.Trim().Is("7.1.0");
     }
 
     [Test]

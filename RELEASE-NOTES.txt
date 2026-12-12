@@ -1,3 +1,7 @@
+v.7.1.0
+- Feature: Added the repeat/0 builtin predicate. (Issue #56)
+- Feature: Added the not/1, retractall/1, ground/1, and term_variables/2 builtin predicates.
+
 v.7.0.1
 - Fix: Resolved that some endless queries run with SolveAsync, such as length(L, N), N < 0, froze the UI and could not be stopped. (Issue #54)
 
