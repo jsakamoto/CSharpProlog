@@ -153,6 +153,7 @@
         this.CreateEngine();
         this.history.Clear();
         this.input = "";
+        this.entries.Clear();
         this.Add(EntryKind.Info, "The URL changed, so the database was reset for its inputs.");
         this.step = this.LoadInputsFromUrlAsync(newFragment);
         await this.step;
@@ -432,6 +433,7 @@
         await this.CloseQueryAsync();
         this.CreateEngine();
         this.history.Clear();
+        this.entries.Clear();
         this.Add(EntryKind.Info, "The database was reset.");
         await this.UpdateUrlAsync();
     }
