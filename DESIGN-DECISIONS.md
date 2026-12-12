@@ -11,6 +11,7 @@ Add an entry when a decision is made. Write what was decided and, if it was give
 - **Design from scratch.** The rewrite is designed from a clean slate. The current code in this repository is not a model to follow.
 - **Avoid global state.** Avoid anything that works like a global variable, such as static mutable fields or registries shared by the whole process.
 - **Works in Blazor WebAssembly.** The packages are also used inside Blazor WebAssembly. A GitHub Pages site is planned, with an introduction page, a playground (a CLI-like page where each line of Prolog text is passed to the engine and the results pile up), and help documents. So the packages must not depend on the file system, must work with trimming, and must not need reflection.
+- **Async versions are first-class (added on 2026-12-12).** When a public API is added, consider its async version at the same time, not later. An API that runs Prolog goals, reads or writes outside the engine, or waits for the host or the user gets an async version that takes a `CancellationToken`, unless there is a reason not to. On a single thread, as in Blazor WebAssembly, a sync API that runs a goal can freeze the page with no way to stop it. `ConsultAsync` was missed at first for this reason, and was added in version 7.2.0. An API that only builds, reads, or writes terms in memory, such as `FormatTerm`, needs no async version.
 - **License.** The rewrite is licensed under the Mozilla Public License 2.0 (MPL-2.0). The old implementation was LGPL v3, and its license file is kept in `legacy/`. The repository root has the MPL-2.0 `LICENSE` and a new `README.md`.
 
 ## Decisions
@@ -563,6 +564,7 @@ Questions to settle before starting.
 - With a separate package, how it adds an opened file to the streams of the parser package. Through internal APIs with `InternalsVisibleTo`, as today, or through a public API for extensions.
 - With a separate package, whether the `CSProlog` meta package includes it. Including it is still safe, because nothing is added without the registration, but it adds a dependency to apps that use no files.
 - Details such as the text encoding, line endings, and the end of a file.
+- How the host gives input and takes output without blocking, as "Async versions are first-class" asks. In the playground, `read/1` must wait for the user without freezing the page, so a sync `TextReader` is not enough there.
 
 A suggested order, if it is done. First `user_input`, `user_output`, and `read/1`. Then the predicates that open files.
 
