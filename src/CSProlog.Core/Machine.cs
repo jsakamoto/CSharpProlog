@@ -425,14 +425,14 @@ internal sealed class Machine : IDisposable
             {
                 this.choicePoints.RemoveAt(this.choicePoints.Count - 1);
             }
-            var (head, body) = clause.Rename();
-            if (this.bindings.Unify(choicePoint.Goal, head))
+            if (clause.TryEnter(this.bindings, choicePoint.Goal, out var body))
             {
                 this.goals = body is Atom { Name: "true" }
                     ? choicePoint.Continuation
                     : new CallGoal(body, choicePoint.CutBarrier, choicePoint.Continuation, choicePoint.Depth + 1);
                 return true;
             }
+            this.bindings.UndoTo(choicePoint.Mark);
         }
         return false;
     }

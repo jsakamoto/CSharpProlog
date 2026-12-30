@@ -540,7 +540,16 @@ How it works now.
 - The depth of a goal of the query is 1, and the goals in the body of a clause are one deeper than the call of the clause.
 - When the tracer does not answer at once, `SolveAsync` waits for it without blocking. `Solve` blocks the thread until it answers. A host that waits for the user, such as a UI, should use `SolveAsync`.
 - The machine keeps the box of a traced call (`TraceBox`), a goal that reports Exit (`TraceExitGoal`), and a choice point that reports Fail (`TraceFailChoicePoint`) in its own data, so tracing adds no C# recursion.
+### Clause heads are matched without copying (2026-12-30)
 
+A call used to copy the whole clause with new variables, and then unify the head with the goal. Now the head is compared with the goal first, and only the terms that are needed are built.
+
+- When a clause is added, its terms are turned into patterns (`ClausePattern`), which mark the variables and the parts without variables.
+- A variable in the head stands for the value of the goal, so it needs no new variable and no binding.
+- The body is built only when the head matches.
+- A variable used as a goal in a body, such as `G` in `p(G) :- q, G.`, acts like `call/1`, so a cut in it stays inside it. The pattern of the body writes it as `call(G)`, because the variable is replaced with its value. `clause/2` and `listing/0` still show the clause as it was added.
+
+In the benchmarks, the naive reverse of a list became about 3.5 times faster, and the other programs about 1.5 to 2 times faster.
 
 ## Open questions
 
@@ -568,11 +577,40 @@ Questions to settle before starting.
 
 A suggested order, if it is done. First `user_input`, `user_output`, and `read/1`. Then the predicates that open files.
 
+### Using more than one CPU core (2026-12-30, not decided)
+
+The engine runs one query on one thread. The question is whether it can use many cores to run Prolog faster, mainly in the CLI. Blazor WebAssembly usually has only one thread, so this would not make the playground faster.
+
+Terms are immutable and each query keeps its own bindings, so queries do not share variable values. This makes running in parallel easier. There are two ideas.
+
+- **Many queries at once.** A C# app runs separate queries on one engine, for example with `Parallel.ForEach`. From reading the code, this should work today if nothing changes the engine while they run, such as `assert/1`, `retract/1`, `op/3`, or `set_prolog_flag/2`. It is not tested or guaranteed.
+- **Parallel search inside one query.** A new predicate lets Prolog code choose the goals that run in parallel, like `first_solution/3` of SWI-Prolog. Each goal runs on its own machine with its own bindings. The first answer is used, and the other goals are cancelled.
+
+Running every branch in parallel automatically has these problems.
+
+- Prolog gives answers in the order of the clauses. If the fastest branch wins, the first answer can change from run to run.
+- Side effects of a branch, such as `write/1` and `assert/1`, cannot be undone.
+- A branch that a cut would remove may already be running.
+- Most branches are very short, so starting them on other threads can cost more than running them.
+
+Making one core faster may help more. A call tries the clauses one by one, with no first argument indexing. The benchmarks in `benchmarks/CSProlog.Benchmarks` show that the time of a call grows with the number of clauses. A clause was also copied on every try. This was changed on the same day (see "Clause heads are matched without copying").
+
+Questions to settle before starting.
+
+- Which predicates to add, such as only the first answer, or also all answers of many goals.
+- Whether the answer is from the goal that finishes first, or from the first goal in the list that succeeds.
+- What a goal that runs in parallel may do, such as `assert/1` and `write/1`.
+- How to keep the database safe when one query changes it while others run.
+- What the new predicates do on a single thread.
+
+A suggested order, if it is done. First make benchmarks and make one core faster. Then test and guarantee many queries at once. Then add the predicates for parallel search.
+
 ## Known limitations
 
 Limits of the current implementation that are known and not fixed yet. Remove an item when it is fixed.
 
 - **Deeply nested terms that are not lists.** Copying or resolving a term, such as reading the value of a solution or renaming a clause, walks the term by C# recursion (`TermWalker.Map`). Reading and writing Prolog text in the parser package (`PrologReader` and `TermWriter`) also use recursion. Lists are handled by a loop, so long lists are safe. But a term nested very deeply in another way, such as `s(s(s(...)))` with tens of thousands of levels, can overflow the C# stack.
+- **Memory in deep recursion.** The binding of a variable is kept until backtracking removes it, even when nothing can backtrack there. So a long recursion without backtracking, such as a loop that counts down a large number, keeps using more memory.
 - **Deeply nested arithmetic expressions.** `is/2` and the arithmetic comparisons evaluate an expression by C# recursion (`Arithmetic.Evaluate`). An expression nested tens of thousands of levels deep can overflow the C# stack. This is the same kind of problem as the item above.
 - **`select/3` with two partial lists.** `select(X, List, Rest)` works when `List` or `Rest` is a proper list. When both are partial lists, it throws `instantiation_error`, while other Prolog systems give an endless series of answers.
 - **Other operations on cyclic terms.** Only copying and resolving detect cyclic terms. Unifying two cyclic terms, comparing them, or walking a cyclic list (for example `length/2` on `L = [a|L]`) can run forever. Turning on the occurs check (`PrologEngine.OccursCheck`) prevents cyclic terms entirely.
