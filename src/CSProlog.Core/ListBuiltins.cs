@@ -13,8 +13,7 @@ internal static class ListBuiltins
         engine.DefineNondeterministicPredicate("member", 2, Member, library: true);
         engine.DefineDeterministicPredicate("memberchk", 2, Memberchk, library: true);
         engine.DefineNondeterministicPredicate("length", 2, Length);
-        engine.DefineDeterministicPredicate("reverse", 2, static (context, arguments)
-            => context.Unify(arguments[1], ListShape.Build(Enumerable.Reverse(ListShape.RequireProper(context, arguments[0])))), library: true);
+        engine.DefineDeterministicPredicate("reverse", 2, Reverse, library: true);
         engine.DefineNondeterministicPredicate("nth0", 3, static (context, arguments) => Nth(context, arguments, 0), library: true);
         engine.DefineNondeterministicPredicate("nth1", 3, static (context, arguments) => Nth(context, arguments, 1), library: true);
         engine.DefineNondeterministicPredicate("last", 2, Last, library: true);
@@ -108,6 +107,20 @@ internal static class ListBuiltins
         }
     }
 
+    private static bool Reverse(PredicateContext context, IReadOnlyList<Term> arguments)
+    {
+        var list = ListShape.Of(context, arguments[0]);
+        if (list.IsPartial)
+        {
+            var reversed = ListShape.Of(context, arguments[1]);
+            if (reversed.IsProper)
+            {
+                return context.Unify(arguments[0], ListShape.Build(Enumerable.Reverse(reversed.Items)));
+            }
+        }
+        return context.Unify(arguments[1], ListShape.Build(Enumerable.Reverse(ListShape.RequireProper(context, arguments[0]))));
+    }
+
     private static IEnumerable<bool> Nth(PredicateContext context, IReadOnlyList<Term> arguments, int origin)
     {
         var index = context.Resolve(arguments[0]);
@@ -137,10 +150,18 @@ internal static class ListBuiltins
                 }
                 break;
             case Var:
-                for (var j = 0; current is Compound { IsListCell: true } cell; j++)
+                var j = 0;
+                while (current is Compound { IsListCell: true } cell)
                 {
                     yield return context.Unify(arguments[2], cell.ArgumentSpan[0]) && context.Unify(index, new Integer(j + origin));
+                    j++;
                     current = context.Resolve(cell.ArgumentSpan[1]);
+                }
+                for (var skip = 0; current is Var; skip++)
+                {
+                    context.CancellationToken.ThrowIfCancellationRequested();
+                    var tail = ListShape.Build([.. FreshVariables(skip), arguments[2]], new Var("_"));
+                    yield return context.Unify(current, tail) && context.Unify(index, new Integer(j + skip + origin));
                 }
                 break;
             default:

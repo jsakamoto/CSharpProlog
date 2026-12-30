@@ -95,6 +95,16 @@ public class ListTest
     }
 
     [Test]
+    public void Reverse_FromTheSecondArgument()
+    {
+        var engine = new PrologEngine();
+        var (x, t) = (new Var("X"), new Var("T"));
+        One(C("reverse", x, L(A("a"), A("b"))), x).Is(L(A("b"), A("a")));
+        One(C("reverse", C(".", A("c"), t), L(A("a"), A("b"), A("c"))), t).Is(L(A("b"), A("a")));
+        engine.Solve(C("reverse", C(".", A("z"), t), L(A("a")))).Count().Is(0);
+    }
+
+    [Test]
     public void Nth()
     {
         var engine = new PrologEngine();
@@ -105,6 +115,20 @@ public class ListTest
         engine.Solve(C("nth1", i, L(A("a"), A("b")), e)).Select(s => (s[i], s[e])).Is((I(1), A("a")), (I(2), A("b")));
         engine.Solve(C("nth0", i, L(A("a"), A("b"), A("a")), A("a"))).Select(s => s[i]).Is(I(0), I(2));
         Error(C("nth0", A("x"), L(A("a")), e)).IsError(C("type_error", A("integer"), A("x")));
+    }
+
+    [Test]
+    public void Nth_ExtendsAPartialList()
+    {
+        var engine = new PrologEngine();
+        var (i, e, t) = (new Var("I"), new Var("E"), new Var("T"));
+        engine.Solve(C("nth0", i, C(".", A("a"), t), A("b"))).Take(2).Select(s => s[i]).Is(I(1), I(2));
+
+        var answers = engine.Solve(C("nth1", i, C(".", A("a"), t), e)).Take(3).ToList();
+        answers.Select(s => s[i]).Is(I(1), I(2), I(3));
+        answers[0][e].Is(A("a"));
+        // I = 3, T = [_, E|_]
+        answers[2][t].IsInstanceOf<Compound>().Arguments[1].IsInstanceOf<Compound>().Arguments[0].Is(answers[2][e]);
     }
 
     [Test]

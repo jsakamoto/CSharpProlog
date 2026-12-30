@@ -103,12 +103,14 @@ internal static class AtomBuiltins
     private static bool AtomText(PredicateContext context, IReadOnlyList<Term> arguments, TextKind kind)
     {
         var atom = context.Resolve(arguments[0]);
-        return atom switch
+        if (atom is not (Var or Atom))
         {
-            Atom known => context.Unify(arguments[1], ToList(known.Name, kind)),
-            Var => context.Unify(atom, new Atom(FromList(context, arguments[1], kind))),
-            _ => throw PrologErrors.TypeError("atom", context.ResolveDeep(atom)),
-        };
+            throw PrologErrors.TypeError("atom", context.ResolveDeep(atom));
+        }
+        ListShape.RequireListOrPartialList(context, arguments[1]);
+        return atom is Atom known
+            ? context.Unify(arguments[1], ToList(known.Name, kind))
+            : context.Unify(atom, new Atom(FromList(context, arguments[1], kind)));
     }
 
     private static bool CharCode(PredicateContext context, IReadOnlyList<Term> arguments)
@@ -128,6 +130,7 @@ internal static class AtomBuiltins
         {
             throw PrologErrors.TypeError("number", context.ResolveDeep(notNumber));
         }
+        ListShape.RequireListOrPartialList(context, arguments[1]);
         var shape = ListShape.Of(context, arguments[1]);
         if (shape.IsProper && shape.Items.All(item => context.Resolve(item) is not Var))
         {

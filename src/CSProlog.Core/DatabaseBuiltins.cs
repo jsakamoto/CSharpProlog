@@ -127,7 +127,7 @@ internal static class DatabaseBuiltins
     private static IEnumerable<bool> CurrentPredicate(PredicateContext context, IReadOnlyList<Term> arguments)
     {
         var pattern = context.Resolve(arguments[0]);
-        if (pattern is not (Var or Compound { Name: "/", ArgumentSpan.Length: 2 }))
+        if (pattern is not Var && !IsIndicatorPattern(context, pattern))
         {
             throw PrologErrors.TypeError("predicate_indicator", context.ResolveDeep(pattern));
         }
@@ -140,6 +140,17 @@ internal static class DatabaseBuiltins
             }
         }
     }
+
+    // Name/Arity, where each side may still be a variable.
+    private static bool IsIndicatorPattern(PredicateContext context, Term term)
+        => term is Compound { Name: "/", ArgumentSpan.Length: 2 } indicator
+        && context.Resolve(indicator.ArgumentSpan[0]) is Var or Atom
+        && context.Resolve(indicator.ArgumentSpan[1]) switch
+        {
+            Var => true,
+            Integer arity => arity.Value >= 0,
+            _ => false,
+        };
 
     // Accepts one indicator, a conjunction of them, or a list of them, such as dynamic((p/1, q/2)).
     private static bool Dynamic(PredicateContext context, IReadOnlyList<Term> arguments)

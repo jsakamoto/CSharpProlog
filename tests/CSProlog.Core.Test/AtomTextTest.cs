@@ -80,6 +80,8 @@ public class AtomTextTest
         Error(C("atom_chars", x, C(".", A("a"), new Var("Tail")))).IsError(A("instantiation_error"));
         Error(C("atom_chars", x, L(A("a"), I(1)))).IsError(C("type_error", A("character"), I(1)));
         Error(C("atom_chars", x, L(A("ab")))).IsError(C("type_error", A("character"), A("ab")));
+        Error(C("atom_chars", A("a"), A("foo"))).IsError(C("type_error", A("list"), A("foo")));
+        Error(C("atom_chars", A("a"), C(".", A("a"), A("foo")))).IsError(C("type_error", A("list"), C(".", A("a"), A("foo"))));
     }
 
     [Test]
@@ -92,6 +94,7 @@ public class AtomTextTest
         One(C("atom_codes", x, L(I(0x1F600), I(97))), x).Is(A("😀a"));
         Error(C("atom_codes", x, L(I(-1)))).IsError(C("representation_error", A("character_code")));
         Error(C("atom_codes", x, L(A("a")))).IsError(C("type_error", A("integer"), A("a")));
+        Error(C("atom_codes", A("a"), A("foo"))).IsError(C("type_error", A("list"), A("foo")));
     }
 
     [Test]
@@ -121,6 +124,9 @@ public class AtomTextTest
         Error(C("number_codes", A("a"), x)).IsError(C("type_error", A("number"), A("a")));
         Error(C("number_codes", A("foo"), Codes("1"))).IsError(C("type_error", A("number"), A("foo")));
         Error(C("number_chars", A("foo"), L(A("1")))).IsError(C("type_error", A("number"), A("foo")));
+        Error(C("number_codes", I(42), A("foo"))).IsError(C("type_error", A("list"), A("foo")));
+        Error(C("number_codes", n, A("foo"))).IsError(C("type_error", A("list"), A("foo")));
+        Error(C("number_chars", I(42), A("foo"))).IsError(C("type_error", A("list"), A("foo")));
         new PrologEngine().Solve(C("number_chars", I(12), L(A("1"), A("2")))).Count().Is(1);
     }
 

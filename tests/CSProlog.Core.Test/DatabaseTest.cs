@@ -193,8 +193,12 @@ public class DatabaseTest
         engine.Solve(C("current_predicate", C("/", A("p"), I(1)))).Count().Is(1);
         engine.Solve(C("current_predicate", C("/", A("true"), I(0)))).Count().Is(0);
         engine.Solve(C("current_predicate", C("/", n, a))).Select(s => (s[n], s[a])).Is((A("p"), I(1)), (A("q"), I(2)));
-        Assert.Throws<PrologException>(() => engine.Solve(C("current_predicate", A("foo"))).ToList())
-            .IsError(C("type_error", A("predicate_indicator"), A("foo")));
+        Term[] notIndicators = [A("foo"), C("/", A("foo"), A("a")), C("/", I(42), I(1)), C("/", A("foo"), I(-1))];
+        foreach (var pattern in notIndicators)
+        {
+            Assert.Throws<PrologException>(() => engine.Solve(C("current_predicate", pattern)).ToList())
+                .IsError(C("type_error", A("predicate_indicator"), pattern));
+        }
     }
 
     [Test]
