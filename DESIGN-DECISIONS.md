@@ -551,6 +551,19 @@ A call used to copy the whole clause with new variables, and then unify the head
 
 In the benchmarks, the naive reverse of a list became about 3.5 times faster, and the other programs about 1.5 to 2 times faster.
 
+### Clauses are indexed by the first argument (2026-12-30)
+
+A call whose first argument is not a variable tries only the clauses whose first argument can match it. When only one clause is left, no choice point is made. In the benchmarks, a call of the last one of 1000 clauses became about 60 to 120 times faster.
+
+These details were decided by Claude while implementing.
+
+- **Keys.** A compound term has its name and number of arguments as the key. An atom or a number is its own key. A clause with a variable as the first argument is used for every key, in its place among the other clauses.
+- **The index is changed together with the clauses** (`ClauseIndex`), by `AddClause`, `assert`, and `retract`. It is not built at the first call, so running a query never writes to it.
+- **The logical update view stays.** The clause lists of the index are immutable, so a running call keeps the list it got.
+- **Cost.** Adding or removing a clause whose first argument is a variable changes the list of every key. A predicate with many keys and many such clauses is slow to build.
+- **Only calls use it.** `retract/1`, `retractall/1`, and `clause/2` still look at every clause.
+- **Tracing.** A traced call no longer reports Redo when no other clause can match its first argument. It reports only Fail.
+
 ## Open questions
 
 ### Stream input and output (2026-12-04, not decided)
@@ -593,7 +606,7 @@ Running every branch in parallel automatically has these problems.
 - A branch that a cut would remove may already be running.
 - Most branches are very short, so starting them on other threads can cost more than running them.
 
-Making one core faster may help more. A call tries the clauses one by one, with no first argument indexing. The benchmarks in `benchmarks/CSProlog.Benchmarks` show that the time of a call grows with the number of clauses. A clause was also copied on every try. This was changed on the same day (see "Clause heads are matched without copying").
+Making one core faster may help more, so it was started first. See "Clause heads are matched without copying" and "Clauses are indexed by the first argument". The programs to measure the speed are in `benchmarks/CSProlog.Benchmarks`.
 
 Questions to settle before starting.
 

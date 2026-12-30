@@ -405,10 +405,17 @@ internal sealed class Machine : IDisposable
 
     private bool CallClauses(UserPredicate predicate, Term goal, int depth, TraceBox? box)
     {
-        var clauses = predicate.Clauses;
+        var clauses = goal is Compound compound && this.bindings.Resolve(compound.ArgumentSpan[0]) is var first and not Var
+            ? predicate.FindClauses(first)
+            : predicate.Clauses;
         if (clauses.IsEmpty)
         {
             return false;
+        }
+        // With only one clause, there is nothing to go back to. A failure leaves bindings, which backtracking undoes.
+        if (clauses.Count == 1)
+        {
+            return this.TryClause(clauses[0], goal, this.choicePoints.Count, depth, this.goals);
         }
         var choicePoint = new ClauseChoicePoint(this.bindings.Mark, this.goals, goal, clauses, this.choicePoints.Count, depth, box);
         this.choicePoints.Add(choicePoint);
@@ -425,16 +432,26 @@ internal sealed class Machine : IDisposable
             {
                 this.choicePoints.RemoveAt(this.choicePoints.Count - 1);
             }
-            if (clause.TryEnter(this.bindings, choicePoint.Goal, out var body))
+            if (this.TryClause(clause, choicePoint.Goal, choicePoint.CutBarrier, choicePoint.Depth, choicePoint.Continuation))
             {
-                this.goals = body is Atom { Name: "true" }
-                    ? choicePoint.Continuation
-                    : new CallGoal(body, choicePoint.CutBarrier, choicePoint.Continuation, choicePoint.Depth + 1);
                 return true;
             }
             this.bindings.UndoTo(choicePoint.Mark);
         }
         return false;
+    }
+
+    // When the head of the clause matches the goal, the body comes before the continuation.
+    private bool TryClause(Clause clause, Term goal, int cutBarrier, int depth, Goal? continuation)
+    {
+        if (!clause.TryEnter(this.bindings, goal, out var body))
+        {
+            return false;
+        }
+        this.goals = body is Atom { Name: "true" }
+            ? continuation
+            : new CallGoal(body, cutBarrier, continuation, depth + 1);
+        return true;
     }
 
     // The choice point must be on top. It is removed and disposed when the iterator ends.

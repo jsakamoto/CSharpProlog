@@ -28,6 +28,9 @@ internal sealed class Clause
 
     public Term Body { get; }
 
+    // Null when the head has no arguments.
+    public Term? FirstArgument => this.Head is Compound compound ? compound.ArgumentSpan[0] : null;
+
     // A copy with fresh variables, for builtins that need the whole clause. Parts without variables are shared.
     public (Term Head, Term Body) Rename()
     {

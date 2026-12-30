@@ -37,8 +37,25 @@ internal sealed class NondeterministicBuiltin(NondeterministicPredicate predicat
 /// </summary>
 internal sealed class UserPredicate : PredicateEntry
 {
+    private readonly ClauseIndex index = new();
+
     // Immutable, so a running call keeps the set of clauses it started with (the logical update view).
-    public ImmutableList<Clause> Clauses { get; set; } = [];
+    public ImmutableList<Clause> Clauses { get; private set; } = [];
+
+    // The clauses that can match a call whose first argument is not a variable.
+    public ImmutableList<Clause> FindClauses(Term firstArgument) => this.index.Find(firstArgument);
+
+    public void Add(Clause clause, bool atEnd)
+    {
+        this.Clauses = atEnd ? this.Clauses.Add(clause) : this.Clauses.Insert(0, clause);
+        this.index.Add(clause, atEnd);
+    }
+
+    public void Remove(Clause clause)
+    {
+        this.Clauses = this.Clauses.Remove(clause, ReferenceEqualityComparer.Instance);
+        this.index.Remove(clause);
+    }
 }
 
 /// <summary>

@@ -43,7 +43,7 @@ internal static class DatabaseBuiltins
             var matched = context.Unify(head, clauseHead) && context.Unify(body, clauseBody);
             if (matched)
             {
-                predicate.Clauses = predicate.Clauses.Remove(clause, ReferenceEqualityComparer.Instance);
+                predicate.Remove(clause);
             }
             yield return matched;
         }
@@ -75,7 +75,7 @@ internal static class DatabaseBuiltins
         {
             if (context.IsUnifiable(head, clause.Rename().Head))
             {
-                predicate.Clauses = predicate.Clauses.Remove(clause, ReferenceEqualityComparer.Instance);
+                predicate.Remove(clause);
             }
         }
         return true;

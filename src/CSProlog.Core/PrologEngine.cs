@@ -95,8 +95,7 @@ public sealed class PrologEngine
         {
             throw PrologErrors.PermissionError("modify", "static_procedure", indicator.ToTerm());
         }
-        var newClause = new Clause(head, body);
-        predicate.Clauses = atEnd ? predicate.Clauses.Add(newClause) : predicate.Clauses.Insert(0, newClause);
+        predicate.Add(new Clause(head, body), atEnd);
     }
 
     // Splits a clause into its head and body, and checks that the head is callable.
