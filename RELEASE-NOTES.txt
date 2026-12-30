@@ -1,3 +1,10 @@
+v.7.2.1
+- Improve: Made calls of predicates faster and use less memory. A call with a known first argument stays fast for a predicate with many clauses.
+- Fix: Resolved that nth0/3 and nth1/3 gave no more answers for a partial list, such as nth0(I, L, E).
+- Fix: Resolved that reverse/2 raised an error when only its second argument was a list, such as reverse(X, [a, b]).
+- Fix: Resolved that atom_chars/2, atom_codes/2, number_chars/2, and number_codes/2 did not raise a type error for a second argument that is not a list.
+- Fix: Resolved that current_predicate/1 failed instead of raising a type error for a wrong name or arity, such as current_predicate(foo/a).
+
 v.7.2.0
 - Feature: Added ConsultAsync, which keeps the UI working while the directives in Prolog text run, and can stop an endless directive such as ":- repeat, fail." with a CancellationToken.
 

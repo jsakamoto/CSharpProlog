@@ -128,6 +128,12 @@ dotnet build
 dotnet test
 ```
 
+To measure the speed of the engine, run the benchmarks. It takes several minutes. The property keeps the Release build from writing NuGet packages.
+
+```shell
+dotnet run -c Release --project benchmarks/CSProlog.Benchmarks -p:GeneratePackageOnBuild=false -- --filter "*"
+```
+
 ## Design
 
 [DESIGN-DECISIONS.md](https://github.com/jsakamoto/CSharpProlog/blob/vnext7/main/DESIGN-DECISIONS.md) records the design decisions of the rewrite, the open questions, and the known limitations.

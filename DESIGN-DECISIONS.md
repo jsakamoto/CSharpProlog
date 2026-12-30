@@ -1,6 +1,6 @@
 # Design Decisions
 
-This file records design decisions for a rewrite of this Prolog engine and its C# API. The current implementation is old and its structure is hard to work with, so I plan to rebuild it. There is no deadline. The decisions below apply to the rewrite, not to the current code.
+This file records design decisions for the rewrite of this Prolog engine and its C# API. The old implementation was hard to work with, so I rebuilt it from scratch. The rewrite was released as version 7, and it keeps growing without a deadline. In older entries, "the current code" means the old implementation.
 
 Add an entry when a decision is made. Write what was decided and, if it was given, why. Do not write a reason that nobody stated. Move an item from "Open questions" to "Decisions" only after it is decided.
 
@@ -10,7 +10,7 @@ Add an entry when a decision is made. Write what was decided and, if it was give
 - **Target the latest .NET and C#.** The target is the latest .NET and C# as of December 2026, which are .NET 11 and C# 15. Use new language and runtime features actively.
 - **Design from scratch.** The rewrite is designed from a clean slate. The current code in this repository is not a model to follow.
 - **Avoid global state.** Avoid anything that works like a global variable, such as static mutable fields or registries shared by the whole process.
-- **Works in Blazor WebAssembly.** The packages are also used inside Blazor WebAssembly. A GitHub Pages site is planned, with an introduction page, a playground (a CLI-like page where each line of Prolog text is passed to the engine and the results pile up), and help documents. So the packages must not depend on the file system, must work with trimming, and must not need reflection.
+- **Works in Blazor WebAssembly.** The packages are also used inside Blazor WebAssembly. The GitHub Pages site has an introduction page, a playground (a CLI-like page where each line of Prolog text is passed to the engine and the results pile up), and help documents. So the packages must not depend on the file system, must work with trimming, and must not need reflection.
 - **Async versions are first-class (added on 2026-12-12).** When a public API is added, consider its async version at the same time, not later. An API that runs Prolog goals, reads or writes outside the engine, or waits for the host or the user gets an async version that takes a `CancellationToken`, unless there is a reason not to. On a single thread, as in Blazor WebAssembly, a sync API that runs a goal can freeze the page with no way to stop it. `ConsultAsync` was missed at first for this reason, and was added in version 7.2.0. An API that only builds, reads, or writes terms in memory, such as `FormatTerm`, needs no async version.
 - **License.** The rewrite is licensed under the Mozilla Public License 2.0 (MPL-2.0). The old implementation was LGPL v3, and its license file is kept in `legacy/`. The repository root has the MPL-2.0 `LICENSE` and a new `README.md`.
 
@@ -255,7 +255,7 @@ public class PrologSyntaxException : PrologException     // parser package
 
 ### A CLI on top of the packages (2026-12-04)
 
-There is also a CSharpProlog CLI (console application), built on the core engine and the parser package.
+There is also a C#Prolog CLI (console application), built on the core engine and the parser package.
 
 - It is an interactive console like the ones that common Prolog systems have.
 - Add-in packages can be added by an option when it starts.
@@ -343,7 +343,7 @@ Floats, strings, input and output, and operators are outside this goal. Floats a
 These were decided by Claude while implementing, without stopping to ask.
 
 - **Library predicates can be replaced.** The list predicates that are not ISO builtins (`append/3`, `member/2`, `memberchk/2`, `reverse/2`, `nth0/3`, `nth1/3`, `last/2`, `select/3`) are library predicates. When user code adds clauses for one of them, the user predicate replaces it, as in SWI-Prolog. Other builtin predicates throw `permission_error` instead.
-- **All user predicates are dynamic.** Every predicate defined by clauses can be changed with `assert` and `retract`, whether it was added by `AddClause` or by `assertz/1`. There is no `dynamic` declaration yet. A predicate whose clauses were all retracted fails when called. `abolish/1` removes it, so a call then throws `existence_error`.
+- **All user predicates are dynamic.** Every predicate defined by clauses can be changed with `assert` and `retract`, whether it was added by `AddClause` or by `assertz/1`. There is no `dynamic` declaration yet. (`dynamic/1` was added later. See "Core additions for the parser package".) A predicate whose clauses were all retracted fails when called. `abolish/1` removes it, so a call then throws `existence_error`.
 - **Logical update view.** A running call sees the clauses that existed when it started, even if clauses are added or retracted later. Each predicate keeps its clauses in an immutable list.
 - **Order of variables.** The standard order puts variables in the order in which one query first compares them. ISO only asks for a fixed order, and this needs no global counter. Backtracking forgets the order of the variables first compared after the choice point, so that a failure-driven loop does not make the table grow. (Added on 2026-12-05.)
 - **Characters are code points.** Lengths and positions in atom predicates count Unicode code points, so an emoji counts as one character.
@@ -551,6 +551,8 @@ A call used to copy the whole clause with new variables, and then unify the head
 
 In the benchmarks, the naive reverse of a list became about 3.5 times faster, and the other programs about 1.5 to 2 times faster.
 
+Each try of a clause with variables makes an array for the values of its variables, even when the head then fails. Making the array only when the first variable is met was tried and not chosen. It saved memory when many clauses fail before a variable, but the naive reverse and countdown benchmarks became about 20% or more slower.
+
 ### Clauses are indexed by the first argument (2026-12-30)
 
 A call whose first argument is not a variable tries only the clauses whose first argument can match it. When only one clause is left, no choice point is made. In the benchmarks, a call of the last one of 1000 clauses became about 60 to 120 times faster.
@@ -563,6 +565,15 @@ These details were decided by Claude while implementing.
 - **Cost.** Adding or removing a clause whose first argument is a variable changes the list of every key. A predicate with many keys and many such clauses is slow to build.
 - **Only calls use it.** `retract/1`, `retractall/1`, and `clause/2` still look at every clause.
 - **Tracing.** A traced call no longer reports Redo when no other clause can match its first argument. It reports only Fail.
+
+### Details decided while fixing the bugs found in a code review (2026-12-30)
+
+GitHub Copilot found these in a review of the core package. The user chose to fix them, and these details were decided by Claude while implementing.
+
+- **`nth0/3` and `nth1/3` extend a partial list on backtracking**, as `member/2` does. So `nth0(I, L, E)` has endless answers.
+- **`reverse/2` also works from its second argument**, when the first is a partial list and the second is a proper list, as in SWI-Prolog.
+- **The atom and number conversion predicates** (`atom_chars/2`, `atom_codes/2`, `number_chars/2`, and `number_codes/2`) throw `type_error(list, L)` when the second argument is neither a list nor a partial list.
+- **`current_predicate/1`** throws `type_error(predicate_indicator, PI)` when the name is not an atom or a variable, or the arity is not a non-negative integer or a variable.
 
 ## Open questions
 
