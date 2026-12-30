@@ -6,6 +6,9 @@
     <File Path="src/Directory.Build.props" />
     <File Path="global.json" />
   </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/CSProlog.Benchmarks/CSProlog.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/site/">
     <Project Path="site/CSProlog.Site/CSProlog.Site.csproj" />
   </Folder>

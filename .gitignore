@@ -5,6 +5,8 @@ obj/
 packages/
 .vs/
 TestResults/
+BenchmarkDotNet.Artifacts/
+.bdn/
 
 # Generated NuGet packages. The folder itself is kept by .gitkeep.
 dist/*
